@@ -42,7 +42,7 @@ Vamos precisar do `BlenderGIS` para importar o DTM e a textura:
 ### Criar API key para o Maptiler
 
 Esta key será necessária para procurar e escolher o CRS correto no BlenderGIS, neste caso `ETRS89-PRT [1995] / Portugal TM06`. A busca deverá ser feita por `EPSG:3763`
-![Pesquisa no Maptiler](images/pesquisa_maptiler.png){width=50%}
+![Pesquisa no Maptiler](images/pesquisa_maptiler.png)
 
 ### Importar o DTM
 
@@ -595,7 +595,7 @@ Começaria pela segunda abordagem, sem alterar a escala ou a orientação horizo
 
 #### Princípio do alinhamento vertical
 
-![Princípio do alinhamento vertical](images/alinhamento_vertical01.svg){width=50%}
+![Princípio do alinhamento vertical](images/alinhamento_vertical01.svg)
 
 Para cada ponto de controlo calculamos:
 
@@ -611,7 +611,7 @@ Como o alinhamento em X e Y já está efetuado, basta criar pontos numa vista su
 
 O Blender disponibiliza o método `Object.ray_cast()`, que permite determinar o ponto de interseção de um raio com a geometria de um objeto.&#x20;
 
-![Um raio vertical permite obter a altitude de cada superfície nas mesmas coordenadas X e Y.](images/alinhamento_vertical02.svg){width=50%}
+![Um raio vertical permite obter a altitude de cada superfície nas mesmas coordenadas X e Y.](images/alinhamento_vertical02.svg)
 
 Um raio vertical permite obter a altitude de cada superfície nas mesmas coordenadas X e Y.
 
@@ -622,7 +622,7 @@ O script irá analisar separadamente as duas geometrias, pelo que uma superfíci
 1. Colocar o Blender em vista superior ortográfica, com o cromeleque visível
 1. Criar entre 8 e 12 Empties, distribuídos pela superfície fotogramétrica, e coloca-los numa coleção denominada `GCP_Vertical`.
 1. Utilizar os nomes `Z01`, `Z02`, `Z03`, etc.
-![Exemplo conceptual de distribuição dos pontos de referência vertical.](images/alinhamento_vertical03.svg){width=50%}
+![Exemplo conceptual de distribuição dos pontos de referência vertical.](images/alinhamento_vertical03.svg)
 
 Os pontos devem estar sobre zonas de solo sem menires, vegetação ou outros obstáculos. Evita também as extremidades irregulares do modelo fotogramétrico.
 
