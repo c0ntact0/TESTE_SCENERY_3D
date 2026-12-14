@@ -42,7 +42,8 @@ Vamos precisar do `BlenderGIS` para importar o DTM e a textura:
 ### Criar API key para o Maptiler
 
 Esta key será necessária para procurar e escolher o CRS correto no BlenderGIS, neste caso `ETRS89-PRT [1995] / Portugal TM06`. A busca deverá ser feita por `EPSG:3763`
-![Pesquisa no Maptiler](images/pesquisa_maptiler.png)
+![](images/pesquisa_maptiler.png)
+*Aspeto da pesquisa no Maptiler usando o BlenderGIS*
 
 ### Importar o DTM
 
@@ -151,9 +152,8 @@ Esta é apenas a posição inicial. Ainda será necessário ajustar a orientaç�
 Este alinhamento é realizado criando objetos `Empty` de referência na ortofoto e no cromeleque. Depois um algoritmo em Python irá determinar transformações necessárias para que os pontos coincidam.
 
 #### Princípio de funcionamento
-![Os pontos T pertencem ao terreno e os pontos M ao modelo. O algoritmo determina a transformação que melhor os faz coincidir.](images/alinhamento_horizontal01.svg)
-
-Os pontos T pertencem ao terreno e os pontos M ao modelo. O algoritmo determina a transformação que melhor os faz coincidir.
+![](images/alinhamento_horizontal01.svg)
+*Os pontos T pertencem ao terreno e os pontos M ao modelo. O algoritmo determina a transformação que melhor os faz coincidir.*
 
 Utilizei seis pares de pontos, distribuídos pela periferia e pelo interior do cromeleque. Três pontos já permitem efetuar o cálculo, mas utilizar mais pontos permite avaliar melhor os erros de alinhamento.
 
@@ -293,7 +293,7 @@ Vou começar pela segunda abordagem, sem alterar a escala ou a orientação hori
 
 #### Princípio do alinhamento vertical
 
-![Princípio do alinhamento vertical](images/alinhamento_vertical01.svg)
+![](images/alinhamento_vertical01.svg)*Princípio do alinhamento vertical*
 
 Para cada ponto de controlo calculamos:
 
@@ -320,7 +320,8 @@ O script irá analisar separadamente as duas geometrias, pelo que uma superfíci
 1. Colocar o Blender em vista superior ortográfica, com o cromeleque visível
 1. Criar entre 8 e 12 Empties, distribuídos pela superfície fotogramétrica, e coloca-los numa coleção denominada `GCP_Vertical`.
 1. Utilizar os nomes `Z01`, `Z02`, `Z03`, etc.
-![Exemplo conceptual de distribuição dos pontos de referência vertical.](images/alinhamento_vertical03.svg)
+![](images/alinhamento_vertical03.svg)
+*Exemplo conceptual de distribuição dos pontos de referência vertical.*
 
 Os pontos devem estar sobre zonas de solo sem menires, vegetação ou outros obstáculos. Evitar também as extremidades irregulares do modelo fotogramétrico.
 
@@ -357,7 +358,8 @@ Não será necessário entrar em `Edit Mode`, selecionar faces manualmente ou vo
 
 O objetivo é criar uma abertura com uma margem suficiente para a posterior geração de uma malha de transição entre as duas superfícies.
 
-![Vista superior esquemática do processo de recorte.](images/recorte01.png)
+![](images/recorte01.png)
+*Vista superior esquemática do processo de recorte.*
 
 O recorte é determinado através de uma estrutura de pesquisa espacial denominada Bounding Volume Hierarchy (BVH), construída a partir dos triângulos do modelo fotogramétrico projetados no plano XY.
 
@@ -421,9 +423,8 @@ Para executar o script com output:
 
 O modificador Cromeleque Buffer Cut utiliza um atributo booleano associado às faces da malha, denominado cromeleque_buffer_mask.
 
-![O atributo booleano identifica as faces a eliminar. O modificador pode ser desativado para recuperar a superfície subdividida completa.](images/recorte03.png)
-
-O atributo booleano identifica as faces a eliminar. O modificador pode ser desativado para recuperar a superfície subdividida completa.
+![](images/recorte03.png)
+*O atributo booleano identifica as faces a eliminar. O modificador pode ser desativado para recuperar a superfície subdividida completa.*
 
 A utilização de Geometry Nodes permite manter o recorte reversível. Desativar o modificador recupera a malha subdividida completa, enquanto o objeto almendres_dtm conserva a geometria original, sem subdivisões.
 
@@ -451,7 +452,8 @@ A metodologia baseia-se na combinação de duas técnicas:
 - **Ray Casting vertical**, para determinar a área ocupada pelo modelo fotogramétrico e as altitudes da sua superfície.
 - **Triangulação de Delaunay condicionada** (*Constrained Delaunay Triangulation — CDT*), para gerar uma superfície entre o contorno do MDT recortado e o contorno amostrado do modelo fotogramétrico.
 
-![Exemplo da malha de transição](images/malha_ligacao01.png)
+![](images/malha_ligacao01.png)
+*Exemplo da malha de transição*
 
 A utilização de Ray Casting permite determinar a área efetivamente ocupada pelo modelo fotogramétrico, independentemente do número de objetos, da densidade das malhas e da existência de irregularidades topológicas.
 
@@ -473,7 +475,8 @@ Em cada ponto da grelha é lançado um raio vertical descendente, que permite de
 - Se existe geometria fotogramétrica nessa posição.
 - A altitude da superfície intersectada.
 
-![Representação esquemática da amostragem horizontal do modelo fotogramétrico.](images/malha_ligacao02.png)
+![](images/malha_ligacao02.png)
+*Representação esquemática da amostragem horizontal do modelo fotogramétrico.*
 
 A partir dos resultados, o algoritmo identifica a principal região ocupada pelo modelo, reconstrói o seu contorno e define uma fronteira ligeiramente interior à superfície fotogramétrica.
 
@@ -487,7 +490,8 @@ Para reduzir a possibilidade de pequenas aberturas entre a malha de transição 
 
 O contorno interior da transição é colocado ligeiramente dentro da área ocupada pelo modelo fotogramétrico e rebaixado verticalmente em 0.02 m relativamente à superfície amostrada.
 
-![Corte transversal esquemático. Diferenças verticais exageradas para facilitar a representação.](images/malha_ligacao03.png)
+![](images/malha_ligacao03.png)
+*Corte transversal esquemático. Diferenças verticais exageradas para facilitar a representação.*
 
 Este procedimento permite:
 - Compensar pequenas irregularidades no contorno fotogramétrico.
@@ -617,17 +621,11 @@ Em que $\alpha$ varia progressivamente entre 0 e 1.
 
 ##### Simulação da mistura de texturas
 
-Largura da faixa de transição
-
-**2.0 m**
-
-Percentagem de contribuição da textura fotogramétrica em função da distância ao contorno.
-
 **[Abrir Simulator interativo](https://c0ntact0.github.io/TESTE_SCENERY_3D/simulators/texture_blending.html)**
 
 Utilizaria uma função `Smoothstep`, em vez de uma interpolação linear, para tornar a transição visual mais suave.
 
-## **3. Implementação no Blender**
+#### Implementação no Blender
 
 Podemos automatizar a criação dos materiais através de Python, aproveitando a metodologia de amostragem do contorno que já utilizámos para criar a malha de transição.
 
@@ -647,11 +645,14 @@ O script deverá realizar as seguintes operações:
 
 A utilização de um atributo por vértice permite definir automaticamente o peso da mistura, sem entrar em `Edit Mode` nem pintar manualmente máscaras.
 
-## **4. Estrutura dos materiais**
+#### Estrutura dos materiais
 
 Cada material fotogramétrico passará a ter uma configuração equivalente à seguinte:
 
-Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.
+![](images/texturas02.svg)
+*Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.*
+
+
 
 Esta configuração permite ajustar e validar a uniformização visual diretamente no Blender, sem alterar os ficheiros das texturas originais.
 
