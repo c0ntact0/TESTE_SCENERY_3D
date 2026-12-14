@@ -623,7 +623,12 @@ Largura da faixa de transição
 
 Percentagem de contribuição da textura fotogramétrica em função da distância ao contorno.
 
-[Simulador interativo da mistura de texturas](./texture_blending.html)
+<iframe
+    src="./texture_blending.html"
+    width="100%"
+    height="850"
+    style="border: none;">
+</iframe>
 
 Utilizaria uma função `Smoothstep`, em vez de uma interpolação linear, para tornar a transição visual mais suave.
 
