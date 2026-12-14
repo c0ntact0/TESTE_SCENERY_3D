@@ -104,13 +104,13 @@ Antes de avançar deve ser criada uma cópia do ficheiro Blender apenas com o te
 Para uniformizar o procedimento, devemos normalizar o objeto, de forma a criar um objeto `Empty` que contenha a hierarquia do objeto. 
 
 1. Selecionar o apenas objeto pai do modelo
-1. Abrir o workspace Scripting, criar um novo script no Text Editor e usar o código de [normalizar_modelo_3d.py](normalizar_modelo_3d.py). O script utiliza as propriedades `matrix_world`, `matrix_basis` e `matrix_parent_inverse` da API do Blender para preservar as transformações das malhas durante a alteração da hierarquia.
+1. Abrir o workspace Scripting, criar um novo script no Text Editor e usar o código de [01-normalizar_modelo_3d.py](scripts/01-normalizar_modelo_3d.py). O script utiliza as propriedades `matrix_world`, `matrix_basis` e `matrix_parent_inverse` da API do Blender para preservar as transformações das malhas durante a alteração da hierarquia.
 1. Para executar o script com output:
 
-    1. No `Script Editor`dar um nome ao script,`normalizar_modelo_3d.py`
+    1. No `Script Editor`dar um nome ao script,`01-normalizar_modelo_3d.py`
     1. Na consola Python do Blender executar
         ```
-        exec(bpy.data.texts["normalizar_modelo_3d.py"].as_string())
+        exec(bpy.data.texts["01-normalizar_modelo_3d.py"].as_string())
         ```
 1. Para verifica, selecionar o objeto `Cromeleque_origin`, abrir a consola Python (`Shift-F4`) e usar este código:
 
@@ -202,7 +202,7 @@ O Outliner deverá apresentar uma estrutura semelhante à seguinte (figura para 
 
 #### Calcular automaticamente o alinhamento
 
-O seguinte script [align_cromeleque.py](align_cromeleque.py) utiliza NumPy, que já está incluído no Blender.
+O seguinte script [02-align_cromeleque.py](scripts/02-align_cromeleque.py) utiliza NumPy, que já está incluído no Blender.
 
 Calcula automaticamente:
 
@@ -214,16 +214,16 @@ Calcula automaticamente:
 
 A transformação é calculada pelo método dos mínimos quadrados.
 
-Abrir o workspace `Scripting`, criar um novo script no Text Editor e colocar e usar o código de [align_cromeleque.py](align_cromeleque.py).
+Abrir o workspace `Scripting`, criar um novo script no Text Editor e colocar e usar o código de [02-align_cromeleque.py](scripts/02-align_cromeleque.py).
 
 #### Executar o script
 
 Para executar o script com output:
 
-1. No `Script Editor`dar um nome ao script,`align_cromeleque.py`
+1. No `Script Editor`dar um nome ao script,`02-align_cromeleque.py`
 1. Na consola Python do Blender executar
     ```
-    exec(bpy.data.texts["align_cromeleque.py"].as_string())
+    exec(bpy.data.texts["02-align_cromeleque.py"].as_string())
     ```
 
 Na primeira execução, manter:
@@ -332,16 +332,16 @@ Este script utiliza os objetos e a hierarquia que já criámos anteriormente.
 
 Não necessita de entrar em `Edit Mode`, selecionar faces ou modificar as malhas.
 
-Ir para o workspace Scripting e usar o script [align_cromeleque_vertical.py](align_cromeleque_vertical.py).
+Ir para o workspace Scripting e usar o script [03-align_cromeleque_vertical.py](scripts/03-align_cromeleque_vertical.py).
 
 Executa inicialmente com `MODE = "PREVIEW"`. Se os resultados forem satisfatórios mudar para `MODE = "TILT"`.
 
 Para executar o script com output:
 
-1. No `Script Editor`dar um nome ao script, `align_cromeleque_vertical.py`
+1. No `Script Editor`dar um nome ao script, `03-align_cromeleque_vertical.py`
 1. Na consola Python do Blender executar
     ```
-    exec(bpy.data.texts["align_cromeleque_vertical.py"].as_string())
+    exec(bpy.data.texts["03-align_cromeleque_vertical.py"].as_string())
     ```
 Depois de aplicar o `"TILT"`, devemos executar novamente o script com `"PREVIEW"` e verificar as diferenças nos resultados. Se não existirem diferenças significativas não devemos aplicar novamente o `"TILT"`.
 
@@ -384,7 +384,7 @@ Vamos começar com `SAFE`. É preferível manter inicialmente uma pequena sobrep
 
 #### Script completo — Recorte automático do MDT
 
-O script [recorte.py](recorte.py) utiliza a API Python do Blender, nomeadamente BVHTree para a pesquisa de proximidade, SubsurfModifier para a subdivisão linear e Geometry Nodes para a remoção reversível das faces.
+O script [04-recorte.py](scripts/04-recorte.py) utiliza a API Python do Blender, nomeadamente BVHTree para a pesquisa de proximidade, SubsurfModifier para a subdivisão linear e Geometry Nodes para a remoção reversível das faces.
 
 #### Executar o script
 
@@ -411,10 +411,10 @@ Existem apenas duas versões do MDT:
 
 Para executar o script com output:
 
-1. No `Script Editor`dar um nome ao script, `recorte.py`
+1. No `Script Editor`dar um nome ao script, `04-recorte.py`
 1. Na consola Python do Blender executar
     ```
-    exec(bpy.data.texts["recorte.py"].as_string())
+    exec(bpy.data.texts["04-recorte.py"].as_string())
     ```
 
 #### Estrutura dos Geometry Nodes
@@ -500,7 +500,7 @@ A sobreposição não garante, por si só, a ausência de interseções entre as
 
 #### Script completo
 
-O script [create_terrain_transition.py](create_terrain_transition.py) utiliza exclusivamente a API Python do Blender, NumPy e as funcionalidades de mathutils. Não necessita da instalação de bibliotecas adicionais.
+O script [05-create_terrain_transition.py](scripts/05-create_terrain_transition.py) utiliza exclusivamente a API Python do Blender, NumPy e as funcionalidades de mathutils. Não necessita da instalação de bibliotecas adicionais.
 
 O procedimento é autónomo e não requer alterações aos scripts utilizados para o alinhamento ou para o recorte do MDT.
 
@@ -539,10 +539,10 @@ UV_TOL = 0.0001
 
 Para executar o script com output:
 
-1. No `Script Editor`dar um nome ao script, `create_terrain_transition.py`
+1. No `Script Editor`dar um nome ao script, `05-create_terrain_transition.py`
 1. Na consola Python do Blender executar
     ```
-    exec(bpy.data.texts["create_terrain_transition.py"].as_string())
+    exec(bpy.data.texts["05-create_terrain_transition.py"].as_string())
     ```
 ##### Sequência de funcionamento
 1. Extração da fronteira do MDT
