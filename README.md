@@ -423,7 +423,8 @@ Para executar o script com output:
 
 O modificador Cromeleque Buffer Cut utiliza um atributo booleano associado às faces da malha, denominado cromeleque_buffer_mask.
 
-![](images/recorte03.png)
+<img src="images/recorte03.png" width="75%">
+
 *O atributo booleano identifica as faces a eliminar. O modificador pode ser desativado para recuperar a superfície subdividida completa.*
 
 A utilização de Geometry Nodes permite manter o recorte reversível. Desativar o modificador recupera a malha subdividida completa, enquanto o objeto almendres_dtm conserva a geometria original, sem subdivisões.
@@ -648,10 +649,11 @@ A utilização de um atributo por vértice permite definir automaticamente o pes
 #### Estrutura dos materiais
 
 Cada material fotogramétrico passará a ter uma configuração equivalente à seguinte:
-<figure>
+
 <img src="images/texturas02.svg" width="50%">
-<figcaption>Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.</figcaption>
-</figure>
+
+*Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.*
+
 
 
 Esta configuração permite ajustar e validar a uniformização visual diretamente no Blender, sem alterar os ficheiros das texturas originais.
