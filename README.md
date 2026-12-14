@@ -649,7 +649,7 @@ A utilização de um atributo por vértice permite definir automaticamente o pes
 
 Cada material fotogramétrico passará a ter uma configuração equivalente à seguinte:
 
-![](images/texturas02.svg)
+![](images/texturas02.svg){width=50%}
 *Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.*
 
 
