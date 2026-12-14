@@ -104,142 +104,14 @@ Antes de avançar deve ser criada uma cópia do ficheiro Blender apenas com o te
 Para uniformizar o procedimento, devemos normalizar o objeto, de forma a criar um objeto `Empty` que contenha a hierarquia do objeto. 
 
 1. Selecionar o apenas objeto pai do modelo
-1. Abrir o workspace Scripting, criar um novo script no Text Editor e colocar o seguinte código:
+1. Abrir o workspace Scripting, criar um novo script no Text Editor e usar o código de [normalizar_modelo_3d.py](normalizar_modelo_3d.py). O script utiliza as propriedades `matrix_world`, `matrix_basis` e `matrix_parent_inverse` da API do Blender para preservar as transformações das malhas durante a alteração da hierarquia.
+1. Para executar o script com output:
 
-    ```python
-
-    import bpy
-    from mathutils import Vector, Matrix
-
-    # Configuração
-    NAME = "Cromeleque_Origin"
-    COLLECTION = "Cromeleque"
-
-    # Objeto principal do modelo importado
-    root = bpy.context.active_object
-
-    if root is None:
-        raise RuntimeError("Seleciona o objeto principal do modelo.")
-
-    if root.type != 'EMPTY':
-        raise RuntimeError("O objeto selecionado deve ser um Empty.")
-
-    bpy.context.view_layer.update()
-
-    # Obter toda a hierarquia
-    objects = [root] + list(root.children_recursive)
-
-    meshes = [obj for obj in objects if obj.type == 'MESH']
-    empties = [obj for obj in objects if obj.type == 'EMPTY']
-
-    if not meshes:
-        raise RuntimeError("Não foram encontradas malhas.")
-
-    if len(objects) != len(meshes) + len(empties):
-        raise RuntimeError("A hierarquia contém outros tipos de objetos.")
-
-    # Guardar as transformações globais
-    matrices = {
-        obj: obj.matrix_world.copy()
-        for obj in meshes
-    }
-
-    # Calcular os limites globais do modelo
-    points = [
-        matrices[obj] @ Vector(corner)
-        for obj in meshes
-        for corner in obj.bound_box
-    ]
-
-    xmin = min(p.x for p in points)
-    xmax = max(p.x for p in points)
-
-    ymin = min(p.y for p in points)
-    ymax = max(p.y for p in points)
-
-    zmin = min(p.z for p in points)
-    zmax = max(p.z for p in points)
-
-    # Centro horizontal e base vertical
-    origin = Vector((
-        (xmin + xmax) / 2,
-        (ymin + ymax) / 2,
-        zmin
-    ))
-
-    # Criar coleção
-    collection = bpy.data.collections.get(COLLECTION)
-
-    if collection is None:
-        collection = bpy.data.collections.new(COLLECTION)
-        bpy.context.scene.collection.children.link(collection)
-
-    # Criar novo Empty
-    empty = bpy.data.objects.new(NAME, None)
-    collection.objects.link(empty)
-
-    empty.empty_display_type = 'PLAIN_AXES'
-    empty.empty_display_size = 5
-    empty.location = origin
-
-    bpy.context.view_layer.update()
-
-    inverse = empty.matrix_world.inverted()
-
-    # Associar diretamente as malhas ao novo Empty
-    for obj in meshes:
-
-        obj.parent = empty
-        obj.parent_type = 'OBJECT'
-
-        # Preservar a transformação global
-        obj.matrix_basis = Matrix.Identity(4)
-        obj.matrix_parent_inverse = inverse @ matrices[obj]
-
-        # Mover para a nova coleção
-        if collection not in obj.users_collection:
-            collection.objects.link(obj)
-
-        for old_collection in list(obj.users_collection):
-            if old_collection != collection:
-                old_collection.objects.unlink(obj)
-
-    bpy.context.view_layer.update()
-
-    # Validar as transformações antes de apagar os Empties
-    for obj in meshes:
-        error = max(
-            abs(obj.matrix_world[i][j] - matrices[obj][i][j])
-            for i in range(4)
-            for j in range(4)
-        )
-
-        if error > 0.0001:
-            raise RuntimeError(
-                f"Erro de transformação em {obj.name}: {error}"
-            )
-
-    # Remover os Empties originais
-    for obj in empties:
-        bpy.data.objects.remove(obj, do_unlink=True)
-
-    empty.name = NAME
-
-    # Selecionar apenas o novo Empty
-    bpy.ops.object.select_all(action='DESELECT')
-    empty.select_set(True)
-    bpy.context.view_layer.objects.active = empty
-
-    # Informação sobre o modelo
-    print("Normalização concluída.")
-    print("Meshes:", len(meshes))
-    print("Origin:", tuple(origin))
-    print("Width:", xmax - xmin)
-    print("Length:", ymax - ymin)
-    print("Height:", zmax - zmin)
-
-    ```
-1. Executar o script através do botão `Run Script` com o cursor sobre o `Text Editor`. O script utiliza as propriedades `matrix_world`, `matrix_basis` e `matrix_parent_inverse` da API do Blender para preservar as transformações das malhas durante a alteração da hierarquia.
+    1. No `Script Editor`dar um nome ao script,`normalizar_modelo_3d.py`
+    1. Na consola Python do Blender executar
+        ```
+        exec(bpy.data.texts["normalizar_modelo_3d.py"].as_string())
+        ```
 1. Para verifica, selecionar o objeto `Cromeleque_origin`, abrir a consola Python (`Shift-F4`) e usar este código:
 
     ```python
@@ -276,47 +148,14 @@ Esta é apenas a posição inicial. Ainda será necessário ajustar a orientaç�
 
 ### Alinhar o cromeleque com a ortofoto (Horizontal)
 
-
-
-<!--
-O alinhamento deve ser feito usando 3 pontos de referência no modelo do cromeleque que possam ser facilmente identificáveis na ortofoto. Normalmente os menires são a escolha mais obvia.
-
-#### Tornar o modelo parcialmente transparente
-
-Na consola Python (`Shift+F4`)
-
-Tornar o cromeleque transparente
-
-```python
-for obj in bpy.data.collections["Cromeleque"].all_objects:
-    if obj.type == 'MESH':
-        obj.display_type = 'WIRE'
-```
-
-Repor a visualização normal
-
-```python
-for obj in bpy.data.collections["Cromeleque"].all_objects:
-    if obj.type == 'MESH':
-        obj.display_type = 'TEXTURED'
-```
--->
-
-Para deslocar o cromeleque, selecionar `Cromeleque_Origin` e utilizar:
-
-| Atalho | Operação |
-| --- | --- |
-| G, Shift + Z | Deslocação horizontal
-| R, Z |	Rotação horizontal
-| S	| Alteração uniforme da escala
-| G, Z | Ajuste da altitude
-
+Este alinhamento é realizado criando objetos `Empty` de referência na ortofoto e no cromeleque. Depois um algoritmo em Python irá determinar transformações necessárias para que os pontos coincidam.
 
 #### Princípio de funcionamento
+![Os pontos T pertencem ao terreno e os pontos M ao modelo. O algoritmo determina a transformação que melhor os faz coincidir.](images/alinhamento_horizontal01.svg)
 
 Os pontos T pertencem ao terreno e os pontos M ao modelo. O algoritmo determina a transformação que melhor os faz coincidir.
 
-Recomendo utilizar entre quatro e seis pares de pontos, distribuídos pela periferia e pelo interior do cromeleque. Três pontos já permitem efetuar o cálculo, mas utilizar mais pontos permite avaliar melhor os erros de alinhamento.
+Utilizei seis pares de pontos, distribuídos pela periferia e pelo interior do cromeleque. Três pontos já permitem efetuar o cálculo, mas utilizar mais pontos permite avaliar melhor os erros de alinhamento.
 
 #### Criar os pontos de referência no terreno
 
@@ -356,35 +195,14 @@ Nesta fase, manter os pontos de referência independentes, sem os associar a obj
 
 #### Estrutura final no Blender
 
-O Outliner deverá apresentar uma estrutura semelhante à seguinte:
+O Outliner deverá apresentar uma estrutura semelhante à seguinte (figura para 5 pontos):
 
-```
-Scene Collection
-    almendres_dtm
-    Cromeleque
-        Cromeleque_Origin
-            Object_2
-            Object_3
-            ...
-GCP_Terrain
-    T01
-    T02
-    T03
-    T04
-    T05
-    T06
-GCP_Model
-    M01
-    M02
-    M03
-    M04
-    M05
-    M06
-```
+![Estrutura alinhamento horizontal.](images/alinhamento_horizontal02.png)
+
 
 #### Calcular automaticamente o alinhamento
 
-O seguinte script utiliza NumPy, que já está incluído no Blender.
+O seguinte script [align_cromeleque.py](align_cromeleque.py) utiliza NumPy, que já está incluído no Blender.
 
 Calcula automaticamente:
 
@@ -396,133 +214,13 @@ Calcula automaticamente:
 
 A transformação é calculada pelo método dos mínimos quadrados.
 
-Abrir o workspace `Scripting`, criar um novo script no Text Editor e colocar o seguinte código:
-
-```python
-
-import bpy
-import numpy as np
-from mathutils import Matrix
-
-# Configuration
-ROOT_NAME = "Cromeleque_Origin"
-N_POINTS = 5
-APPLY = False
-
-bpy.context.view_layer.update()
-
-root = bpy.data.objects[ROOT_NAME]
-
-# Reference points
-terrain_points = [
-    bpy.data.objects[f"T{i:02d}"]
-    for i in range(1, N_POINTS + 1)
-]
-
-model_points = [
-    bpy.data.objects[f"M{i:02d}"]
-    for i in range(1, N_POINTS + 1)
-]
-
-# World coordinates (XY)
-T = np.array([
-    tuple(obj.matrix_world.translation)[:2]
-    for obj in terrain_points
-])
-
-M = np.array([
-    tuple(obj.matrix_world.translation)[:2]
-    for obj in model_points
-])
-
-# Centroids
-Tc = T.mean(axis=0)
-Mc = M.mean(axis=0)
-
-# Centered coordinates
-X = M - Mc
-Y = T - Tc
-
-if np.linalg.matrix_rank(X) < 2:
-    raise RuntimeError("Invalid control point distribution.")
-
-# Calculate rotation using SVD
-H = X.T @ Y
-U, S, Vt = np.linalg.svd(H)
-
-D = np.eye(2)
-
-if np.linalg.det(Vt.T @ U.T) < 0:
-    D[-1, -1] = -1
-
-R = Vt.T @ D @ U.T
-
-# Uniform scale
-scale = np.sum(S * np.diag(D)) / np.sum(X ** 2)
-
-# Translation
-translation = Tc - scale * (R @ Mc)
-
-# Rotation angle
-angle = np.degrees(
-    np.arctan2(R[1, 0], R[0, 0])
-)
-
-# Residual errors
-predicted = scale * (M @ R.T) + translation
-
-errors = np.linalg.norm(
-    predicted - T,
-    axis=1
-)
-
-rmse = np.sqrt(np.mean(errors ** 2))
-
-# Transformation report
-print("\n--- Alignment ---")
-print(f"Scale: {scale:.6f}")
-print(f"Rotation Z: {angle:.6f} degrees")
-print(f"Translation X: {translation[0]:.6f}")
-print(f"Translation Y: {translation[1]:.6f}")
-
-print("\n--- Residual errors ---")
-
-for i, error in enumerate(errors, start=1):
-    print(f"Point {i:02d}: {error:.4f} m")
-
-print(f"\nRMSE: {rmse:.4f} m")
-
-# Preserve the current vertical pivot
-z = root.matrix_world.translation.z
-
-# Build transformation matrix
-A = Matrix((
-    (scale * R[0, 0], scale * R[0, 1], 0, translation[0]),
-    (scale * R[1, 0], scale * R[1, 1], 0, translation[1]),
-    (0, 0, scale, z * (1 - scale)),
-    (0, 0, 0, 1)
-))
-
-# Apply transformation
-if APPLY:
-    root.matrix_world = A @ root.matrix_world
-
-    for obj in model_points:
-        obj.matrix_world = A @ obj.matrix_world
-
-    bpy.context.view_layer.update()
-
-    print("\nTransformation applied.")
-else:
-    print("\nPreview only. No changes applied.")
-
-```
+Abrir o workspace `Scripting`, criar um novo script no Text Editor e colocar e usar o código de [align_cromeleque.py](align_cromeleque.py).
 
 #### Executar o script
 
 Para executar o script com output:
 
-1. No `Script Editor`dar um nome ao script, e.g. `align_cromeleque.p`
+1. No `Script Editor`dar um nome ao script,`align_cromeleque.py`
 1. Na consola Python do Blender executar
     ```
     exec(bpy.data.texts["align_cromeleque.py"].as_string())
@@ -591,7 +289,7 @@ Existem três abordagens possíveis:
 | Correspondência de pontos de controlo | Translação Z calculada              | Recomendada inicialmente              |
 | Ajuste de superfícies                 | Translação Z e eventual rotação X/Y | Se existirem diferenças de inclinação |
 
-Começaria pela segunda abordagem, sem alterar a escala ou a orientação horizontal que já determinámos.
+Vou começar pela segunda abordagem, sem alterar a escala ou a orientação horizontal que já determinámos.
 
 #### Princípio do alinhamento vertical
 
@@ -624,99 +322,452 @@ O script irá analisar separadamente as duas geometrias, pelo que uma superfíci
 1. Utilizar os nomes `Z01`, `Z02`, `Z03`, etc.
 ![Exemplo conceptual de distribuição dos pontos de referência vertical.](images/alinhamento_vertical03.svg)
 
-Os pontos devem estar sobre zonas de solo sem menires, vegetação ou outros obstáculos. Evita também as extremidades irregulares do modelo fotogramétrico.
+Os pontos devem estar sobre zonas de solo sem menires, vegetação ou outros obstáculos. Evitar também as extremidades irregulares do modelo fotogramétrico.
 
 A coordenada Z dos Empties é irrelevante, pois o script apenas utiliza as suas coordenadas X e Y.
 
-## **4. Script Python para alinhamento vertical**
+#### Script Python para alinhamento vertical
 
 Este script utiliza os objetos e a hierarquia que já criámos anteriormente.
 
 Não necessita de entrar em `Edit Mode`, selecionar faces ou modificar as malhas.
 
+Ir para o workspace Scripting e usar o script [align_cromeleque_vertical.py](align_cromeleque_vertical.py).
+
+Executa inicialmente com `MODE = "PREVIEW"`. Se os resultados forem satisfatórios mudar para `MODE = "TILT"`.
+
+Para executar o script com output:
+
+1. No `Script Editor`dar um nome ao script, `align_cromeleque_vertical.py`
+1. Na consola Python do Blender executar
+    ```
+    exec(bpy.data.texts["align_cromeleque_vertical.py"].as_string())
+    ```
+Depois de aplicar o `"TILT"`, devemos executar novamente o script com `"PREVIEW"` e verificar as diferenças nos resultados. Se não existirem diferenças significativas não devemos aplicar novamente o `"TILT"`.
+
+### Recorte do MDT
+
+O alinhamento vertical cria zonas sobrepostas entre o modelo do MDT e do cromeleque. Vamos automatizar o recorte do MDT através de um script Python no Blender, utilizando a geometria do cromeleque já alinhado como referência.
+
+Será um procedimento não destrutivo: **o script cria uma cópia do MDT e efetua o recorte nessa cópia**, mantendo o terreno original intacto.
+
+Não será necessário entrar em `Edit Mode`, selecionar faces manualmente ou voltar ao QGIS.
+
+#### Estratégia de recorte
+
+O objetivo é criar uma abertura com uma margem suficiente para a posterior geração de uma malha de transição entre as duas superfícies.
+
+![Vista superior esquemática do processo de recorte.](images/recorte01.png)
+
+O recorte é determinado através de uma estrutura de pesquisa espacial denominada Bounding Volume Hierarchy (BVH), construída a partir dos triângulos do modelo fotogramétrico projetados no plano XY.
+
+Para cada face candidata do MDT, calcula-se a distância horizontal à projeção do modelo fotogramétrico.
+
+O critério conservador de remoção é:
+
+
+$$
+d(C_f,P)\leq B+r_f
+$$
+
+Em que:
+- \(C_f\) — centro horizontal da face do MDT;
+- \(P\) — projeção horizontal do modelo fotogramétrico;
+- \(d\) — distância mínima entre o centro da face e a projeção;
+- \(B\) — largura pretendida do buffer;
+- \(r_f\) — distância horizontal máxima entre o centro da face e os seus vértices.
+
+A inclusão do raio da face permite evitar que partes de faces do MDT permaneçam dentro da margem pretendida. Trata-se de um critério conservador, pelo que a abertura poderá ser ligeiramente maior do que o buffer definido.
+
+
+Vamos começar com `SAFE`. É preferível manter inicialmente uma pequena sobreposição nas extremidades do que criar um buraco entre as duas superfícies.
+
+#### Script completo — Recorte automático do MDT
+
+O script [recorte.py](recorte.py) utiliza a API Python do Blender, nomeadamente BVHTree para a pesquisa de proximidade, SubsurfModifier para a subdivisão linear e Geometry Nodes para a remoção reversível das faces.
+
+#### Executar o script
+
+Utilizar inicialmente a seguinte configuração:
+
+```python
+BUFFER = 1.0
+SUBDIVISION_LEVEL = 2
+
+APPLY_MODIFIER = False
+HIDE_ORIGINAL = True
 ```
-        f"{point.name}: "        f"DTM={z_terrain:.3f} m, "        f"Model={z_model:.3f} m, "        f"Delta={delta:+.3f} m"    )if len(samples) < 3:    raise RuntimeError(        "Insufficient valid control points."    )deltas = np.array([s[1] for s in samples])# Calculate vertical translationif METHOD == "MEDIAN":    dz = float(np.median(deltas))else:    dz = float(np.mean(deltas))# Residual errorsresiduals = deltas - dzrmse_before = np.sqrt(np.mean(deltas ** 2))rmse_after = np.sqrt(np.mean(residuals ** 2))print("\n--- Vertical alignment ---")print(f"Valid points: {len(samples)}")print(f"Method: {METHOD}")print(f"Translation Z: {dz:+.4f} m")print(f"RMSE before: {rmse_before:.4f} m")print(f"RMSE after: {rmse_after:.4f} m")print(f"Maximum residual: {max(abs(residuals)):.4f} m")print("\n--- Residual errors ---")for (name, _), residual in zip(samples, residuals):    print(f"{name}: {residual:+.4f} m")# Apply vertical translationif APPLY:    matrix = root.matrix_world.copy()    matrix.translation.z += dz    root.matrix_world = matrix    bpy.context.view_layer.update()    print("\nVertical alignment applied.")else:    print("\nPreview only. No changes applied.")
+
+O script criará uma nova coleção e um novo objeto, ficando com a seguinte estrutura:
+
+![Estrutura recorte](images/recorte02.png)
+
+Existem apenas duas versões do MDT:
+
+| Objeto | Finalidade
+| --- | ---
+| almendres_dtm	| MDT original, preservado como referência
+| almendres_dtm_buffer | MDT subdividido e recortado, destinado à integração
+
+Para executar o script com output:
+
+1. No `Script Editor`dar um nome ao script, `recorte.py`
+1. Na consola Python do Blender executar
+    ```
+    exec(bpy.data.texts["recorte.py"].as_string())
+    ```
+
+#### Estrutura dos Geometry Nodes
+
+O modificador Cromeleque Buffer Cut utiliza um atributo booleano associado às faces da malha, denominado cromeleque_buffer_mask.
+
+![O atributo booleano identifica as faces a eliminar. O modificador pode ser desativado para recuperar a superfície subdividida completa.](images/recorte03.png)
+
+O atributo booleano identifica as faces a eliminar. O modificador pode ser desativado para recuperar a superfície subdividida completa.
+
+A utilização de Geometry Nodes permite manter o recorte reversível. Desativar o modificador recupera a malha subdividida completa, enquanto o objeto almendres_dtm conserva a geometria original, sem subdivisões.
+
+### Malha de transição
+
+Após o alinhamento horizontal e vertical do modelo fotogramétrico e o recorte do MDT com uma margem (buffer) de 1.0 m, é necessário preencher o espaço existente entre as duas superfícies.
+
+A malha de transição tem como finalidade estabelecer uma ligação geométrica entre o terreno georreferenciado e o terreno incorporado no modelo fotogramétrico, compensando as diferenças de altitude existentes nas respetivas extremidades.
+
+O procedimento será totalmente automatizado através de Python no Blender, sem necessidade de entrar em Edit Mode, selecionar faces manualmente ou modificar a geometria do monumento.
+
+A metodologia pretende garantir:
+- Preservação da geometria original do modelo fotogramétrico.
+- Preservação do MDT e do respetivo recorte.
+- Preservação do alinhamento horizontal e vertical anteriormente calculado.
+- Identificação automática da área ocupada pelo modelo fotogramétrico.
+- Geração de uma superfície de transição entre as duas geometrias.
+- Continuidade das coordenadas UV e da textura relativamente ao MDT.
+- Independência relativamente à organização interna das malhas fotogramétricas.
+- Automatização e possibilidade de reprodução do procedimento noutros monumentos.
+
+#### Metodologia
+
+A metodologia baseia-se na combinação de duas técnicas:
+- **Ray Casting vertical**, para determinar a área ocupada pelo modelo fotogramétrico e as altitudes da sua superfície.
+- **Triangulação de Delaunay condicionada** (*Constrained Delaunay Triangulation — CDT*), para gerar uma superfície entre o contorno do MDT recortado e o contorno amostrado do modelo fotogramétrico.
+
+![Exemplo da malha de transição](images/malha_ligacao01.png)
+
+A utilização de Ray Casting permite determinar a área efetivamente ocupada pelo modelo fotogramétrico, independentemente do número de objetos, da densidade das malhas e da existência de irregularidades topológicas.
+
+#### Identificação dos contornos
+
+##### Contorno exterior da transição — MDT
+O contorno exterior da malha de transição corresponde à fronteira interior da abertura criada no almendres_dtm_buffer.
+
+O algoritmo analisa a geometria avaliada do objeto, incluindo o efeito do modificador de Geometry Nodes responsável pelo recorte.
+
+São identificadas as arestas pertencentes a uma única face, permitindo determinar os contornos da malha.
+
+O contorno correspondente à abertura é utilizado como limite exterior da transição, preservando as coordenadas tridimensionais dos seus vértices.
+
+##### Contorno interior da transição — Fotogrametria
+Para determinar a área ocupada pelo modelo fotogramétrico, é criada uma grelha virtual de amostragem no plano XY.
+
+Em cada ponto da grelha é lançado um raio vertical descendente, que permite determinar:
+- Se existe geometria fotogramétrica nessa posição.
+- A altitude da superfície intersectada.
+
+![Representação esquemática da amostragem horizontal do modelo fotogramétrico.](images/malha_ligacao02.png)
+
+A partir dos resultados, o algoritmo identifica a principal região ocupada pelo modelo, reconstrói o seu contorno e define uma fronteira ligeiramente interior à superfície fotogramétrica.
+
+A resolução espacial adotada para a grelha é de 0.25 m.
+
+Considerando a extensão do modelo dos Almendres, de aproximadamente 72 × 48 m, serão necessários cerca de 56,000 pontos de amostragem, acrescidos da margem periférica da grelha.
+
+#### Sobreposição controlada das superfícies
+
+Para reduzir a possibilidade de pequenas aberturas entre a malha de transição e o modelo fotogramétrico, é utilizada uma sobreposição controlada.
+
+O contorno interior da transição é colocado ligeiramente dentro da área ocupada pelo modelo fotogramétrico e rebaixado verticalmente em 0.02 m relativamente à superfície amostrada.
+
+![Corte transversal esquemático. Diferenças verticais exageradas para facilitar a representação.](images/malha_ligacao03.png)
+
+Este procedimento permite:
+- Compensar pequenas irregularidades no contorno fotogramétrico.
+- Reduzir a possibilidade de aberturas entre as superfícies.
+- Reduzir o risco de Z-fighting.
+- Evitar alterações à geometria original do monumento.
+O bordo exterior da transição utiliza as coordenadas tridimensionais dos vértices do MDT recortado. O bordo interior utiliza as altitudes obtidas através do Ray Casting, com o pequeno rebaixamento definido.
+
+A sobreposição não garante, por si só, a ausência de interseções entre as superfícies, pelo que será necessária uma validação visual posterior.
+
+#### Script completo
+
+O script [create_terrain_transition.py](create_terrain_transition.py) utiliza exclusivamente a API Python do Blender, NumPy e as funcionalidades de mathutils. Não necessita da instalação de bibliotecas adicionais.
+
+O procedimento é autónomo e não requer alterações aos scripts utilizados para o alinhamento ou para o recorte do MDT.
+
+A configuração encontra-se no início do script:
+```python
+# Configuration (metres; one Blender unit = one metre)
+
+TERRAIN_NAME = 'almendres_dtm_buffer'
+ROOT_NAME = 'Cromeleque_Origin'
+
+OUTPUT_NAME = 'almendres_transition'
+OUTPUT_COLLECTION = 'Terrain_Integration'
+
+UV_NAME = 'rastUVmap'
+MATERIAL_NAME = 'rastMat'
+
+GRID_STEP = 0.25
+INNER_INSET_CELLS = 1
+INNER_DROP = 0.02
+MAX_GRID_NODES = 500_000
+
+SEAM_TOL = 0.0001
+CDT_EPS = 0.000001
+UV_TOL = 0.0001
 ```
 
-Executa inicialmente com `APPLY = False`, tal como fizeste com o script de alinhamento horizontal. Só depois de analisares os resultados deves alterar para `True`.
+| Parâmetro	| Valor |	Finalidade
+| --- | --- | ---
+| GRID_STEP	| 0.25 m | Resolução da amostragem horizontal
+| INNER_INSET_CELLS	| 1	| Recuo adicional do contorno para o interior do modelo
+| INNER_DROP | 0.02 m | Rebaixamento vertical do contorno interior
+| MAX_GRID_NODES | 500,000	| Limite de pontos de amostragem
+| SEAM_TOL | 0.0001 m	| Tolerância de posicionamento dos vértices gerados
+| CDT_EPS | 0.000001	| Tolerância numérica da triangulação
+| UV_TOL | 0.0001	| Erro máximo admitido no cálculo das coordenadas UV
 
-## **5. Porque utilizar a mediana em vez da média?**
+Para executar o script com output:
 
-Imagina que obténs as seguintes diferenças de altitude:
+1. No `Script Editor`dar um nome ao script, `create_terrain_transition.py`
+1. Na consola Python do Blender executar
+    ```
+    exec(bpy.data.texts["create_terrain_transition.py"].as_string())
+    ```
+##### Sequência de funcionamento
+1. Extração da fronteira do MDT
+   
+   Identificação das arestas que delimitam a abertura criada pelo recorte com buffer.
+1. Amostragem do modelo fotogramétrico
+   
+   Ray Casting vertical sobre uma grelha regular de 0.25 m.
+1. Identificação da superfície principal
+   
+   Análise das regiões ocupadas através de componentes conexas.
+1. Construção do contorno interior
+   
+   Aplicação do recuo horizontal e do rebaixamento vertical.
+1. Triangulação condicionada
+   
+   Preenchimento da região compreendida entre os dois contornos.
+1. Validação geométrica
+   
+   Verificação das áreas, arestas de fronteira, topologia e coordenadas.
+1. Cálculo das coordenadas UV
+   
+   Recuperação do mapeamento geográfico da ortofotografia.
+1. Criação do objeto final
+   
+   Geração de almendres_transition na coleção Terrain_Integration.
 
-### **Diferenças de altitude — exemplo**
 
-Z01
+#### Validação visual
 
--1.21 m
+A validação visual deverá ser efetuada em três perspetivas distintas.
 
-Z02
+![](images/malha_ligacao04.png)
 
--1.15 m
+Se o resultado não for satisfatório, basta eliminar o objeto almendres_transition, ajustar os parâmetros de configuração e executar novamente o script.
 
-Z03
+### Texturas
 
--1.18 m
+Para uniformizar a textura, fazemos uma **fusão gradual das texturas (*texture blending*) na periferia do modelo fotogramétrico**, em vez de alterar a textura de todo o cromeleque.
 
-Z04
+Neste momento, temos três componentes:
 
--1.24 m
+| Objeto                 | Textura                            |
+| ---------------------- | ---------------------------------- |
+| `almendres_dtm_buffer` | Ortofotografia do QGIS             |
+| `almendres_transition` | Ortofotografia do QGIS             |
+| `Cromeleque_Origin`    | Texturas fotogramétricas originais |
 
-Z05
+Os dois primeiros já utilizam o mesmo referencial UV e o mesmo material (`rastMat`). Portanto, o principal problema está na ligação visual entre a malha de transição e o modelo fotogramétrico.
 
--1.19 m
+Existem diferenças de resolução, cor, luminosidade, vegetação e sombras entre as duas fontes de imagem.
 
-Z06
+#### Metodologia
 
--3.82 m
+Utilizar uma faixa periférica, no interior do modelo fotogramétrico, onde a textura original é progressivamente substituída pela ortofotografia.
 
-Média
+![](images/texturas01.png)
 
-# **-1.632 m**
+Desta forma, preservamos a elevada definição dos menires e do solo na área arqueológica, reduzindo a descontinuidade visual nas extremidades.
 
-Mediana
+Não é necessário modificar novamente a geometria.
 
-# **-1.200 m**
+#### Definir a largura da faixa de transição
 
-O ponto `Z06` poderá corresponder a um menir, a vegetação ou a um artefacto fotogramétrico.
+Começar com uma faixa de 2 m, medida horizontalmente a partir do contorno exterior da fotogrametria.
 
-A mediana é menos sensível a estes valores anómalos. Já a média é a solução que minimiza o erro quadrático quando todos os pontos são considerados igualmente válidos.
+A contribuição de cada textura será determinada pela distância ao contorno:
 
-Utilizaria inicialmente a mediana e analisaria os pontos com maiores erros residuais.
+$$C=(1-\alpha) \space C\_{\text{ortofoto}}+ \alpha \space C\_{\text{fotogrametria}}$$
 
-## **6. E se o modelo estiver inclinado?**
+Em que $\alpha$ varia progressivamente entre 0 e 1.
 
-Se, após a translação em Z, verificarmos que os erros apresentam uma distribuição sistemática, poderá existir também uma diferença de inclinação entre as duas superfícies.
+##### Simulação da mistura de texturas
 
-**Diferença de altitude**
+Largura da faixa de transição
 
-Resolver com translação Z.
+**2.0 m**
 
-**Diferença de inclinação**
+Percentagem de contribuição da textura fotogramétrica em função da distância ao contorno.
 
-Eventual rotação X e Y.
+[Simulador interativo da mistura de texturas](./texture_blending.html)
 
-Nesse caso, poderíamos ajustar um plano às diferenças de altitude:
+Utilizaria uma função `Smoothstep`, em vez de uma interpolação linear, para tornar a transição visual mais suave.
 
-\\[ \Delta Z(x,y)=ax+by+c \\]
+## **3. Implementação no Blender**
 
-Os coeficientes permitiriam estimar uma eventual inclinação do modelo.
+Podemos automatizar a criação dos materiais através de Python, aproveitando a metodologia de amostragem do contorno que já utilizámos para criar a malha de transição.
 
-Contudo, não aplicaria automaticamente essa correção, porque uma rotação em X ou Y também pode alterar o alinhamento horizontal que já calculámos e a inclinação dos menires.
+O script deverá realizar as seguintes operações:
 
-## **7. Metodologia que recomendo para o TFM**
+| Etapa | Operação                                                 |
+| ----- | -------------------------------------------------------- |
+| 1     | Identificar o contorno exterior da fotogrametria         |
+| 2     | Calcular a distância horizontal dos vértices ao contorno |
+| 3     | Criar um atributo denominado `blend_weight`              |
+| 4     | Criar um segundo UV Map denominado `rastUVmap`           |
+| 5     | Preservar os UV Maps fotogramétricos originais           |
+| 6     | Criar cópias dos materiais originais                     |
+| 7     | Acrescentar os nós de mistura das texturas               |
+| 8     | Permitir ajustar a largura da transição                  |
+| 9     | Consolidar as novas texturas através de baking           |
 
-| Etapa                  | Método                                 | Resultado                    |
-| ---------------------- | -------------------------------------- | ---------------------------- |
-| Normalização           | Empty principal                        | Hierarquia uniforme          |
-| Alinhamento horizontal | Pontos correspondentes                 | X, Y, rotação Z e escala     |
-| Alinhamento vertical   | Ray Casting                            | Translação Z                 |
-| Avaliação              | Erros residuais e RMSE                 | Quantificação do alinhamento |
-| Correção de inclinação | Ajuste de superfícies                  | Apenas se justificado        |
-| Integração final       | Tratamento das superfícies sobrepostas | Cenário contínuo             |
+A utilização de um atributo por vértice permite definir automaticamente o peso da mistura, sem entrar em `Edit Mode` nem pintar manualmente máscaras.
 
-Esta abordagem tem a vantagem de apenas exigir a identificação manual das referências. Todos os cálculos são automatizados.
+## **4. Estrutura dos materiais**
 
-O script não foi testado no teu ficheiro Blender e assume que o alinhamento horizontal já está concluído, que os objetos estão disponíveis na cena e que uma unidade Blender corresponde a um metro. O Ray Casting deteta a superfície superior do modelo, pelo que a escolha de pontos sobre solo livre é importante.
+Cada material fotogramétrico passará a ter uma configuração equivalente à seguinte:
 
-**Começaria exclusivamente pela translação em Z.** Depois de analisarmos o RMSE e os erros residuais, poderemos decidir se é realmente necessário corrigir a inclinação ou se as diferenças resultam simplesmente da resolução e precisão do MDT.
+Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.
+
+Esta configuração permite ajustar e validar a uniformização visual diretamente no Blender, sem alterar os ficheiros das texturas originais.
+
+## **5. Harmonização da cor e luminosidade**
+
+A mistura gradual deverá eliminar a transição abrupta, mas poderão continuar a existir diferenças cromáticas entre as duas fontes.
+
+Podemos acrescentar uma correção de cor à textura fotogramétrica, utilizando os seguintes parâmetros:
+
+| Parâmetro  | Finalidade         | Valor inicial neutro |
+| ---------- | ------------------ | -------------------- |
+| Hue        | Tonalidade         | 0.5                  |
+| Saturation | Saturação          | 1.0                  |
+| Value      | Luminosidade       | 1.0                  |
+| Gamma      | Distribuição tonal | 1.0                  |
+
+Não aplicaria inicialmente nenhuma correção global de cor. Primeiro avaliaria o resultado da mistura e só depois verificaria se é necessário ajustar estes valores.
+
+Uma abordagem mais rigorosa seria calcular automaticamente a correção cromática através de amostras correspondentes de solo nas duas imagens, excluindo os menires, a vegetação e as sombras.
+
+## **6. Compatibilidade com o Stellarium**
+
+Existe aqui um aspeto fundamental: o formato OBJ/MTL não consegue representar toda esta configuração de Shader Nodes.
+
+Por isso, depois de obtermos um resultado visual satisfatório, será necessário efetuar **Texture Baking**.
+
+O Blender permite consolidar a informação de cor de um material numa imagem convencional através do motor Cycles.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://docs.blender.org\&sz=32)
+
+Blender 5.3 Manual+1
+
+
+
+**Ortofotografia**
+
+UV georreferenciado
+
+**Fotogrametria**
+
+UV original
+
+**Mix Color + máscara**
+
+Material no Blender
+
+**Texture Baking**
+
+Cycles — apenas informação de cor
+
+**Textura PNG**
+
+Mapeamento UV fotogramétrico
+
+**OBJ + MTL**
+
+Stellarium Scenery3D
+
+Para o baking, utilizaria:
+
+| Parâmetro          | Valor                                   |
+| ------------------ | --------------------------------------- |
+| Render Engine      | Cycles                                  |
+| Bake Type          | Diffuse                                 |
+| Color              | Ativo                                   |
+| Direct             | Desativado                              |
+| Indirect           | Desativado                              |
+| Selected to Active | Desativado                              |
+| Margin             | 16 px                                   |
+| Formato de saída   | PNG                                     |
+| Resolução          | Igual à textura fotogramétrica original |
+
+Outra opção é fazer o baking através de `Emission`, ligando temporariamente a saída da mistura a um shader de emissão.
+
+É importante não incorporar iluminação adicional calculada pelo Blender, pois o Stellarium irá calcular a iluminação solar em função da data e da hora da simulação.
+
+Também será necessário verificar se os UV originais dos diferentes objetos se sobrepõem antes de criar as imagens finais.
+
+## **7. Scripts que proponho desenvolver**
+
+Para manter o procedimento modular e reproduzível no TFM, dividiria esta operação em dois scripts independentes.
+
+| Script                      | Finalidade                                                          |
+| --------------------------- | ------------------------------------------------------------------- |
+| `blend_terrain_textures.py` | Criar a máscara, os UV georreferenciados e os materiais de mistura  |
+| `bake_terrain_textures.py`  | Consolidar os materiais em imagens PNG compatíveis com o Stellarium |
+
+O primeiro script permitirá experimentar os seguintes parâmetros:
+
+```
+# ConfigurationTERRAIN_NAME = "almendres_dtm_buffer"TRANSITION_NAME = "almendres_transition"ROOT_NAME = "Cromeleque_Origin"TERRAIN_MATERIAL = "rastMat"TERRAIN_UV = "rastUVmap"BLEND_WIDTH = 2.0BLEND_FUNCTION = "SMOOTHSTEP"PRESERVE_ORIGINAL_MATERIALS = True
+```
+
+O segundo será executado apenas depois de validarmos visualmente o resultado.
+
+## **8. Metodologia global de integração**
+
+| Operação                   | Técnica                          |
+| -------------------------- | -------------------------------- |
+| Alinhamento horizontal     | Pontos de controlo               |
+| Alinhamento vertical       | Ray Casting                      |
+| Correção da inclinação     | Ajuste de plano e rotação rígida |
+| Recorte do MDT             | BVH e buffer                     |
+| Malha de transição         | Ray Casting e CDT                |
+| Uniformização das texturas | Distance-based texture blending  |
+| Consolidação dos materiais | Texture Baking                   |
+| Exportação                 | OBJ, MTL e PNG                   |
+
+**Recomendo começar pelo script&#x20;**`blend_terrain_textures.py`, mantendo todos os materiais e texturas originais intactos e utilizando uma faixa inicial de 2 m.
+
+Ainda será necessário verificar a organização dos materiais fotogramétricos e dos respetivos UV Maps. A largura de 2 m é uma escolha experimental, não um valor definitivo. A mistura também deverá evitar os menires próximos da periferia, para não lhes aplicar inadvertidamente a textura da ortofotografia.
+
+Não desenvolveria já a componente de baking sem primeiro obtermos um resultado visual satisfatório no Blender.
+
+1. No `Script Editor`dar um nome ao script, `blend_terrain_textures.py`
+1. Na consola Python do Blender executar
+    ```
+    exec(bpy.data.texts["blend_terrain_textures.py"].as_string())
+    ```

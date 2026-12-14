@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulação da mistura de texturas</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#202124;--muted:#62666b;--line:#dedede;--blue:#6388b4}*{box-sizing:border-box}body{margin:0;padding:24px;font:15px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--fg)}main{max-width:760px;margin:auto;border:1px solid var(--line);border-radius:16px;padding:24px}h1{font-size:20px;margin:0 0 20px}label{color:var(--muted)}.control{display:flex;justify-content:space-between;gap:12px}output{font-weight:650;font-variant-numeric:tabular-nums}input{width:100%;margin:16px 0 20px;accent-color:var(--blue)}svg{width:100%;height:auto;display:block}svg text{fill:var(--fg);font-size:13px}.grid{stroke:var(--line);stroke-width:1}.caption{font-size:13px;color:var(--muted);margin:12px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 4px;border-bottom:1px solid var(--line)}th{font-size:13px;font-weight:600}button{margin-top:20px;padding:10px 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);cursor:pointer}button:hover{border-color:var(--blue)}code{font-size:14px}#status{margin-left:10px;color:var(--muted);font-size:13px}@media(prefers-color-scheme:dark){:root{--bg:#202124;--fg:#eee;--muted:#bbb;--line:#484848;--blue:#8eb1d8}}@media(max-width:500px){body{padding:10px}main{padding:15px}}
+</style>
+</head>
+<body><main>
+<h1>Simulação da mistura de texturas</h1>
+<div class="control"><label for="width">Largura da faixa de transição</label><output id="widthValue" for="width">2.5 m</output></div>
+<input id="width" type="range" min="0.5" max="5" step="0.25" value="2.5">
+<svg viewBox="0 0 640 265" role="img" aria-labelledby="chartTitle"><title id="chartTitle">Contribuição da textura fotogramétrica em função da distância ao contorno</title>
+<defs><linearGradient id="blend" x1="0%" x2="100%"><!-- Stops generated using the same smoothstep as the plot. --></linearGradient></defs>
+<rect x="65" y="10" width="555" height="68" rx="6" fill="url(#blend)"/>
+<g class="grid"><path d="M65 103H620 M65 158H620 M65 213H620"/></g>
+<g text-anchor="end"><text x="56" y="108">100%</text><text x="56" y="163">50%</text><text x="56" y="218">0%</text></g>
+<g id="ticks" text-anchor="middle"></g>
+<path id="curve" fill="none" stroke="var(--blue)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<line id="marker" y1="10" y2="213" stroke="currentColor" stroke-opacity=".6" stroke-dasharray="5 5"/>
+<text x="342" y="259" text-anchor="middle">Distância ao contorno (m)</text>
+</svg>
+<p class="caption">Percentagem de contribuição da textura fotogramétrica em função da distância ao contorno, antes da proteção por altura.</p>
+<table><thead><tr><th>Distância</th><th>Ortofoto</th><th>Fotogrametria</th></tr></thead><tbody id="rows"></tbody></table>
+<p><code id="parameter"></code></p><button id="copy" type="button">Copiar parâmetro Python</button><span id="status" role="status" aria-live="polite"></span>
+<p class="caption">Função Smoothstep: α = t²(3 − 2t), com t = min(1, max(0, d / largura)). As cores são meramente ilustrativas.</p>
+</main><script>
+'use strict';
+const $=id=>document.getElementById(id), ns='http://www.w3.org/2000/svg';
+const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+const x=d=>65+555*d/6, y=a=>213-110*a;
+const fmt=(n,d)=>Number(n).toFixed(d);
+for(let i=0;i<=6;i++){const t=document.createElementNS(ns,'text');t.setAttribute('x',x(i));t.setAttribute('y',235);t.textContent=i+' m';$('ticks').append(t)}
+function update(){const w=Number($('width').value);$('widthValue').textContent=String(w)+' m';$('parameter').textContent='BLEND_WIDTH = '+fmt(w,2);$('marker').setAttribute('x1',x(w));$('marker').setAttribute('x2',x(w));let path='';$('blend').replaceChildren();for(let i=0;i<=240;i++){const d=6*i/240,a=smooth(d/w);path+=(i?' L':'M')+x(d).toFixed(3)+' '+y(a).toFixed(3);if(i%2===0){const s=document.createElementNS(ns,'stop');s.setAttribute('offset',100*i/240+'%');const c=[120,136,120].map((v,j)=>Math.round(v+([197,188,160][j]-v)*a));s.setAttribute('stop-color','rgb('+c.join(',')+')');$('blend').append(s)}}$('curve').setAttribute('d',path);$('rows').replaceChildren();for(const t of [0,.25,.5,.75,1]){const a=smooth(t),r=document.createElement('tr');for(const v of [fmt(w*t,2)+' m',fmt(100*(1-a),1)+'%',fmt(100*a,1)+'%']){const c=document.createElement('td');c.textContent=v;r.append(c)}$('rows').append(r)}$('status').textContent=''}
+$('width').addEventListener('input',update);$('copy').addEventListener('click',async()=>{const v=$('parameter').textContent;try{await navigator.clipboard.writeText(v);$('status').textContent='Copiado.'}catch(e){const a=document.createElement('textarea');a.value=v;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}a.remove();$('status').textContent=ok?'Copiado.':'Seleciona e copia o parâmetro manualmente.'}});update();
+</script></body></html>
