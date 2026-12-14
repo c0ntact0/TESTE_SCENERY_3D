@@ -648,11 +648,10 @@ A utilização de um atributo por vértice permite definir automaticamente o pes
 #### Estrutura dos materiais
 
 Cada material fotogramétrico passará a ter uma configuração equivalente à seguinte:
-
-![](images/texturas02.svg)
+<figure>
 <img src="images/texturas02.svg" width="50%">
-*Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.*
-
+<figcaption>Estrutura conceptual dos Shader Nodes. O atributo blend_weight controla a contribuição das duas imagens.</figcaption>
+</figure>
 
 
 Esta configuração permite ajustar e validar a uniformização visual diretamente no Blender, sem alterar os ficheiros das texturas originais.
