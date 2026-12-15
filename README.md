@@ -658,7 +658,7 @@ Cada material fotogramétrico passará a ter uma configuração equivalente à s
 
 Esta configuração permite ajustar e validar a uniformização visual diretamente no Blender, sem alterar os ficheiros das texturas originais.
 
-## **5. Harmonização da cor e luminosidade**
+#### Harmonização da cor e luminosidade
 
 A mistura gradual deverá eliminar a transição abrupta, mas poderão continuar a existir diferenças cromáticas entre as duas fontes.
 
@@ -671,49 +671,21 @@ Podemos acrescentar uma correção de cor à textura fotogramétrica, utilizando
 | Value      | Luminosidade       | 1.0                  |
 | Gamma      | Distribuição tonal | 1.0                  |
 
-Não aplicaria inicialmente nenhuma correção global de cor. Primeiro avaliaria o resultado da mistura e só depois verificaria se é necessário ajustar estes valores.
+Não aplicar inicialmente nenhuma correção global de cor. Primeiro avaliar o resultado da mistura e só depois verificar se é necessário ajustar estes valores.
 
 Uma abordagem mais rigorosa seria calcular automaticamente a correção cromática através de amostras correspondentes de solo nas duas imagens, excluindo os menires, a vegetação e as sombras.
 
-## **6. Compatibilidade com o Stellarium**
+#### Compatibilidade com o Stellarium
 
 Existe aqui um aspeto fundamental: o formato OBJ/MTL não consegue representar toda esta configuração de Shader Nodes.
 
-Por isso, depois de obtermos um resultado visual satisfatório, será necessário efetuar **Texture Baking**.
+Por isso, depois de se obter um resultado visual satisfatório, será necessário efetuar **Texture Baking**.
 
-O Blender permite consolidar a informação de cor de um material numa imagem convencional através do motor Cycles.&#x20;
+O Blender permite consolidar a informação de cor de um material numa imagem convencional através do motor Cycles.
 
-[image](https://www.google.com/s2/favicons?domain=https://docs.blender.org\&sz=32)
+<img src="images/texturas03.png">
 
-Blender 5.3 Manual+1
-
-
-
-**Ortofotografia**
-
-UV georreferenciado
-
-**Fotogrametria**
-
-UV original
-
-**Mix Color + máscara**
-
-Material no Blender
-
-**Texture Baking**
-
-Cycles — apenas informação de cor
-
-**Textura PNG**
-
-Mapeamento UV fotogramétrico
-
-**OBJ + MTL**
-
-Stellarium Scenery3D
-
-Para o baking, utilizaria:
+Para o baking, utilizar:
 
 | Parâmetro          | Valor                                   |
 | ------------------ | --------------------------------------- |
@@ -733,44 +705,788 @@ Outra opção é fazer o baking através de `Emission`, ligando temporariamente 
 
 Também será necessário verificar se os UV originais dos diferentes objetos se sobrepõem antes de criar as imagens finais.
 
-## **7. Scripts que proponho desenvolver**
+#### Script para blending
 
-Para manter o procedimento modular e reproduzível no TFM, dividiria esta operação em dois scripts independentes.
+O script [06-blend_terrain_textures](scripts/06-blend_terrain_textures.py) é autónomo, não necessita de bibliotecas externas ao Blender e não modifica a geometria, o alinhamento ou os ficheiros das texturas originais.
 
-| Script                      | Finalidade                                                          |
-| --------------------------- | ------------------------------------------------------------------- |
-| `blend_terrain_textures.py` | Criar a máscara, os UV georreferenciados e os materiais de mistura  |
-| `bake_terrain_textures.py`  | Consolidar os materiais em imagens PNG compatíveis com o Stellarium |
+##### Funcionamento do script
 
-O primeiro script permitirá experimentar os seguintes parâmetros:
+
+O script realiza automaticamente as seguintes operações:
+
+- Identifica o contorno exterior da fotogrametria através de Ray Casting.
+- Calcula a distância horizontal de cada vértice ao contorno.
+- Cria um atributo com o peso da mistura das texturas.
+- Gera um novo UV Map georreferenciado para a ortofotografia.
+- Preserva os UV Maps fotogramétricos originais.
+- Cria cópias dos materiais originais com os Shader Nodes necessários à mistura.
+- Procura proteger os menires da aplicação indesejada da ortofotografia.
+
+<img src="images/texturas04.png">
+
+##### Parâmetros de configuração
+
+No início do ficheiro encontram-se os seguintes parâmetros:
+
+```python
+MODE = 'BLEND'  # BLEND or RESTORE
+
+ROOT_NAME = 'Cromeleque_Origin'
+TERRAIN_NAME = 'almendres_dtm_buffer'
+GROUND_NAME = 'almendres_dtm'
+
+TERRAIN_MATERIAL = 'rastMat'
+TERRAIN_UV = 'rastUVmap'
+
+ORTHO_IMAGE_NAME = ''
+
+BLEND_WIDTH = 2.0
+GRID_STEP = 0.25
+
+PROTECT_RAISED_OBJECTS = True
+PROTECT_START = 0.35
+PROTECT_FULL = 0.90
+
+MAX_GRID_NODES = 500_000
+UV_TOL = 0.0001
+```
+
+Os parâmetros mais relevantes para os ensaios são:
+
+| Parâmetro                | Valor inicial | Finalidade                                                                 |
+| ------------------------ | ------------- | -------------------------------------------------------------------------- |
+| `BLEND_WIDTH`            | 2.0 m         | Largura da faixa de mistura                                                |
+| `GRID_STEP`              | 0.25 m        | Resolução da amostragem do contorno                                        |
+| `PROTECT_RAISED_OBJECTS` | True          | Ativar a proteção de elementos elevados                                    |
+| `PROTECT_START`          | 0.35 m        | Altura a partir da qual começa a proteção                                  |
+| `PROTECT_FULL`           | 0.90 m        | Altura a partir da qual se preserva integralmente a textura fotogramétrica |
+
+O parâmetro `ORTHO_IMAGE_NAME` pode permanecer vazio. Nesse caso, o script tenta identificar automaticamente a imagem utilizada pelo material `rastMat`.
+
+###### Proteção dos menires
+
+Introduzi uma proteção adicional relativamente à metodologia proposta anteriormente.
+
+Como existem menires próximos do contorno exterior da fotogrametria, a utilização exclusiva da distância horizontal poderia fazer com que estes recebessem parcialmente a textura da ortofotografia.
+
+O script utiliza o MDT original como referência para calcular a altura dos vértices relativamente ao terreno.
+
+<img src="images/texturas05.png">
+
+*Representação esquemática da proteção em função da altura relativamente ao MDT.*
+
+Esta proteção é uma aproximação baseada na altura, não uma classificação semântica dos menires. **Poderá também proteger vegetação ou partes mais elevadas do terreno fotogramétrico**.
+
+##### Shader Nodes gerados
+
+O script acrescenta automaticamente os seguintes nós aos materiais fotogramétricos, preservando as restantes ligações.
+
+<img src="images/texturas06.svg" width="50%">
+
+Os materiais gerados terão o sufixo:
 
 ```
-# ConfigurationTERRAIN_NAME = "almendres_dtm_buffer"TRANSITION_NAME = "almendres_transition"ROOT_NAME = "Cromeleque_Origin"TERRAIN_MATERIAL = "rastMat"TERRAIN_UV = "rastUVmap"BLEND_WIDTH = 2.0BLEND_FUNCTION = "SMOOTHSTEP"PRESERVE_ORIGINAL_MATERIALS = True
+_TerrainBlend
 ```
 
-O segundo será executado apenas depois de validarmos visualmente o resultado.
+Também serão criados dois novos atributos nas malhas:
 
-## **8. Metodologia global de integração**
+| Atributo                 | Tipo              |
+| ------------------------ | ----------------- |
+| `almendres_blend_weight` | Float por vértice |
+| `almendres_ortho_uv`     | UV Map            |
 
-| Operação                   | Técnica                          |
-| -------------------------- | -------------------------------- |
-| Alinhamento horizontal     | Pontos de controlo               |
-| Alinhamento vertical       | Ray Casting                      |
-| Correção da inclinação     | Ajuste de plano e rotação rígida |
-| Recorte do MDT             | BVH e buffer                     |
-| Malha de transição         | Ray Casting e CDT                |
-| Uniformização das texturas | Distance-based texture blending  |
-| Consolidação dos materiais | Texture Baking                   |
-| Exportação                 | OBJ, MTL e PNG                   |
+Os UV Maps originais permanecem ativos para a textura fotogramétrica.
 
-**Recomendo começar pelo script&#x20;**`blend_terrain_textures.py`, mantendo todos os materiais e texturas originais intactos e utilizando uma faixa inicial de 2 m.
-
-Ainda será necessário verificar a organização dos materiais fotogramétricos e dos respetivos UV Maps. A largura de 2 m é uma escolha experimental, não um valor definitivo. A mistura também deverá evitar os menires próximos da periferia, para não lhes aplicar inadvertidamente a textura da ortofotografia.
-
-Não desenvolveria já a componente de baking sem primeiro obtermos um resultado visual satisfatório no Blender.
+##### Execução no Blender
 
 1. No `Script Editor`dar um nome ao script, `blend_terrain_textures.py`
 1. Na consola Python do Blender executar
     ```
     exec(bpy.data.texts["blend_terrain_textures.py"].as_string())
     ```
+
+Não é necessário selecionar objetos nem entrar em `Edit Mode`.
+
+##### Reverter completamente a operação
+
+Se pretendermos recuperar os materiais e UV Maps originais, basta alterar:
+
+```
+MODE = 'RESTORE'
+```
+
+E executar novamente o script.
+
+Para voltar a efetuar a mistura:
+
+```
+MODE = 'BLEND'
+```
+
+Este mecanismo permite experimentar diferentes configurações sem acumular sucessivas misturas nos materiais.
+
+
+#### Script para baking
+
+##### Princípio de funcionamento
+
+<img src="images/texturas07.png">
+
+Utilizaremos o modo de baking `EMIT` do Cycles, ligando temporariamente a saída da mistura de texturas a um shader de emissão.
+
+Esta abordagem permite consolidar a informação de cor sem incorporar iluminação, sombras ou reflexos adicionais calculados pelo Blender.
+
+As sombras que já existem nas fotografias originais, naturalmente, permanecerão nas texturas.
+
+O script [07-bake_terrain_textures.py](scripts/07-bake_terrain_textures.py) foi desenvolvido tendo em conta o código efetivo do `blend_terrain_textures.py` que utilizámos anteriormente, incluindo os nomes dos atributos, mapas UV e materiais gerados.
+
+O procedimento é não destrutivo: cria uma nova coleção com cópias das malhas fotogramétricas e materiais simplificados, destinados exclusivamente à exportação.
+
+##### Operações realizadas
+
+| Etapa | Operação                                         |
+| ----- | ------------------------------------------------ |
+| 1     | Identificar as malhas fotogramétricas            |
+| 2     | Validar os materiais de mistura                  |
+| 3     | Identificar os UV Maps fotogramétricos originais |
+| 4     | Determinar a resolução das texturas              |
+| 5     | Criar cópias independentes das malhas            |
+| 6     | Criar materiais temporários de emissão           |
+| 7     | Executar o baking através do Cycles              |
+| 8     | Guardar as imagens PNG                           |
+| 9     | Criar materiais simplificados                    |
+| 10    | Remover os UV Maps auxiliares das cópias         |
+| 11    | Gerar um manifesto JSON dos resultados           |
+
+O MDT e a malha de transição não necessitam de baking, uma vez que já utilizam diretamente a ortofotografia.
+
+##### Parâmetros de configuração
+
+No início do script encontra-se:
+
+```python
+ROOT_NAME = 'Cromeleque_Origin'
+
+OUTPUT_COLLECTION = 'Cromeleque_Baked'
+OUTPUT_DIR = '//baked_textures'
+
+RESOLUTION = 0
+MARGIN = 16
+
+DEVICE = 'CPU'
+HIDE_SOURCE = False
+
+PHOTO_UV = ''
+
+ORTHO_UV = 'almendres_ortho_uv'
+MASK = 'almendres_blend_weight'
+BLEND_TAG = 'almendres_texture_blend_generated'
+```
+
+| Parâmetro     | Valor inicial      | Finalidade                                                   |
+| ------------- | ------------------ | ------------------------------------------------------------ |
+| `RESOLUTION`  | 0                  | Utilizar as dimensões das texturas fotogramétricas originais |
+| `MARGIN`      | 16                 | Margem em pixels em torno das ilhas UV                       |
+| `DEVICE`      | CPU                | Dispositivo de processamento do Cycles                       |
+| `HIDE_SOURCE` | False              | Manter inicialmente o modelo original visível                |
+| `PHOTO_UV`    | Vazio              | Identificar automaticamente o UV Map fotogramétrico          |
+| `OUTPUT_DIR`  | `//baked_textures` | Pasta de destino das imagens                                 |
+
+##### Resolução das texturas
+
+O parâmetro `RESOLUTION` permite controlar a resolução das imagens geradas.
+
+| Valor | Resolução                              |
+| ----- | -------------------------------------- |
+| 0     | Igual à imagem fotogramétrica original |
+| 1024  | 1024 × 1024                            |
+| 2048  | 2048 × 2048                            |
+| 4096  | 4096 × 4096                            |
+| 8192  | 8192 × 8192                            |
+
+Para o primeiro ensaio, utilizarar `RESOLUTION = 1024` Assim, podemos validar o funcionamento do script antes de gerar todas as texturas na resolução definitiva.
+
+##### Estrutura dos materiais
+
+###### Antes do baking
+
+<img src="images/texturas08.svg" width="50%">
+
+###### Depois do baking
+
+<img src="images/texturas09.svg" width="50%">
+
+Esta segunda configuração é adequada à exportação do material através de OBJ/MTL, utilizando a propriedade `map_Kd` para referenciar a textura.
+
+##### Execução do script
+
+```python
+RESOLUTION = 1024
+MARGIN = 16
+
+DEVICE = 'CPU'
+HIDE_SOURCE = False
+```
+
+O script identifica automaticamente os objetos. Não é necessário selecionar nenhum objeto nem entrar em `Edit Mode`.
+
+Podemos posteriormente experimentar:
+
+```python
+DEVICE = 'GPU'
+```
+
+Desde que se tenha configurado previamente um dispositivo compatível nas preferências do Cycles.
+
+Para executar o script com output:
+
+1. No `Script Editor`dar um nome ao script, `07-bake_terrain_textures.py`
+1. Na consola Python do Blender executar
+    ```
+    exec(bpy.data.texts["07-bake_terrain_textures.py"].as_string())
+    ```
+
+##### Estrutura resultante no Blender**
+
+<img src="images/texturas10.png">
+
+A coleção `Cromeleque_Baked` contém as cópias destinadas à exportação.
+
+As posições globais, a escala e a orientação das malhas são preservadas. O script verifica as matrizes de transformação antes de prosseguir com o baking.
+
+Para comparar visualmente os resultados, ocultar a coleção `Cromeleque` e torna visível a coleção `Cromeleque_Baked`.
+
+##### Ficheiros gerados
+
+Na pasta onde está o ficheiro `.blend`, será criada a seguinte estrutura:
+
+```
+Almendres/
+├── Almendres.blend
+└── baked_textures/
+    ├── 01_Object_10_mat00.png
+    ├── 02_Object_11_mat00.png
+    ├── 03_Object_12_mat00.png
+    ├── ...
+    └── bake_manifest.json
+```
+
+O ficheiro `bake_manifest.json` regista a correspondência entre os objetos, os materiais, os mapas UV e as imagens produzidas, incluindo as respetivas resoluções.
+
+Os caminhos das imagens são definidos relativamente ao ficheiro Blender, facilitando a transferência do projeto para outros computadores.
+
+##### Validação visual
+
+Depois da execução, alternar a visibilidade das duas coleções para comparar:
+
+| Característica          | Modelo original | Modelo baked       |
+| ----------------------- | --------------- | ------------------ |
+| Geometria               | Original        | Cópia              |
+| Posição                 | Alinhada        | Preservada         |
+| Mistura das texturas    | Shader Nodes    | Incorporada no PNG |
+| UV Maps                 | Dois ou mais    | Um                 |
+| Materiais originais     | Preservados     | Simplificados      |
+| Compatibilidade OBJ/MTL | Limitada        | Adequada           |
+
+Deve-se verificar principalmente:
+
+- Preservação da textura dos menires.
+- Continuidade cromática nas extremidades.
+- Ausência de manchas pretas ou texturas incorretas.
+- Ausência de diferenças significativas entre a mistura original e o resultado do baking.
+
+
+##### Gerar as texturas definitivas
+
+Depois de validar o ensaio de baixa resolução, podemos utilizar:
+```python
+RESOLUTION = 0
+
+OUTPUT_COLLECTION = 'Cromeleque_Baked_Final'
+OUTPUT_DIR = '//baked_textures_final'
+```
+
+
+Desta forma, são utilizadas as dimensões das texturas fotogramétricas originais, mantendo também o resultado do primeiro ensaio.
+
+O script não sobrescreve coleções ou pastas de saída existentes, para evitar a perda acidental de resultados.
+
+### Exportação do cenário para Stellarium Scenery3D
+
+Nesta etapa vamos reunir o MDT recortado, a malha de transição e o modelo fotogramétrico com as texturas consolidadas num cenário compatível com o Stellarium.
+
+O procedimento será automatizado, não destrutivo e não exigirá a junção dos objetos no Blender.
+
+#### Objetos a exportar
+
+| Objeto ou coleção      | Exportar                              |
+| ---------------------- | ------------------------------------- |
+| `almendres_dtm`        | Apenas para a superfície de navegação |
+| `almendres_dtm_buffer` | Sim                                   |
+| `almendres_transition` | Sim                                   |
+| `Cromeleque_Baked`     | Sim                                   |
+| `Cromeleque`           | Não                                   |
+| `GCP_Terrain`          | Não                                   |
+| `GCP_Model`            | Não                                   |
+| `GCP_Vertical`         | Não                                   |
+
+O cenário será constituído por dois ficheiros OBJ independentes.
+
+<table style="margin-left: auto; margin-right: auto;">
+<tbody>
+<tr>
+<td style="text-align: center; vertical-align: bottom;"><img src="images/exportar01.svg" width="100%"> </td>
+<td style="text-align: center; vertical-align: bottom;"><img src="images/exportar02.svg" width="100%"> </td>
+</tr>
+<tr>
+<td style="text-align: center; vertical-align: bottom;"> <b>almendres.obj</b> </td>
+<td style="text-align: center; vertical-align: bottom;"> <b>almendres_ground.obj</b></td>
+</tr>
+<tr>
+<td style="text-align: center; vertical-align: bottom;"> Cenário completo, com materiais e texturas</td>
+<td style="text-align: center; vertical-align: bottom;"> Superfície auxiliar para calcular a altura do observador</td>
+</tr>
+</tbody>
+</table>
+**almendres.obj**
+
+Cenário completo, com materiais e texturas
+
+**almendres_ground.obj**
+
+Superfície auxiliar para calcular a altura do observador
+
+A separação é importante porque, se não existir uma superfície de navegação independente, o Scenery3D utiliza a superfície mais elevada do cenário para determinar a posição vertical do observador. Isso poderá fazer com que o observador suba para cima dos menires ao atravessá-los.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+1
+
+
+
+Nesta primeira implementação, utilizaremos o MDT original, sem recorte, como superfície de navegação. Posteriormente, poderemos melhorar essa superfície caso existam diferenças significativas relativamente ao solo fotogramétrico.
+
+## **2. Referencial geográfico**
+
+Este é o ponto mais importante da exportação para o teu TFM, porque o objetivo não é apenas visualizar o cromeleque, mas também estudar os seus alinhamentos astronómicos.
+
+O terreno que preparámos utiliza o sistema ETRS89 / Portugal TM06 (EPSG:3763).
+
+Vamos preservar a seguinte correspondência:
+
+| Parâmetro    | Configuração       |
+| ------------ | ------------------ |
+| Eixo X       | Este               |
+| Eixo Y       | Norte cartográfico |
+| Eixo Z       | Altitude           |
+| Unidade      | Metro              |
+| Forward Axis | `-Y`               |
+| Up Axis      | `Z`                |
+| OBJ Order    | `XYZ`              |
+| CRS          | EPSG:3763          |
+
+Não será necessário rodar manualmente nenhum dos objetos.
+
+### **2.1. Correção da convergência meridiana**
+
+O norte cartográfico do sistema EPSG:3763 não coincide exatamente com o norte geográfico.
+
+Para uma aplicação de arqueoastronomia, esta diferença deve ser considerada.
+
+O meridiano central da projeção Portugal TM06 é:
+
+\\[ \lambda_0=-8.133108333333^\circ \\]
+
+[image](https://www.google.com/s2/favicons?domain=https://epsg.io\&sz=32)
+
+EPSG:3763+1
+
+O Stellarium permite aplicar a correção automaticamente através dos parâmetros:
+
+```
+convergence_angle=from_grid
+grid_meridian=-8.133108333333
+```
+
+Esta configuração permite manter o modelo no seu referencial cartográfico original e aplicar a correção de orientação no próprio Scenery3D. A opção `from_grid` utiliza uma aproximação esférica, conforme documentado pelo Stellarium.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub
+
+
+
+Não utilizaremos `convergence_angle=from_utm`, uma vez que Portugal TM06 não é uma projeção UTM.
+
+## **3. Script completo —&#x20;**`export_stellarium_scenery.py`
+
+Descarregar export_stellarium_scenery.py⁠
+
+O script foi desenvolvido tendo em consideração os ficheiros efetivamente utilizados nas etapas anteriores, nomeadamente `create_terrain_transition.py`, `blend_terrain_textures.py` e `bake_terrain_textures_fixed.py`.
+
+A exportação é efetuada diretamente para o formato Wavefront OBJ, permitindo controlar explicitamente as coordenadas, os índices dos vértices, as normais, os materiais e as referências às texturas.
+
+### **3.1. Operações realizadas**
+
+| Etapa | Operação                                                       |
+| ----- | -------------------------------------------------------------- |
+| 1     | Leitura da georreferenciação do BlenderGIS                     |
+| 2     | Validação do sistema de coordenadas                            |
+| 3     | Identificação dos objetos a exportar                           |
+| 4     | Avaliação do modificador Geometry Nodes do MDT                 |
+| 5     | Transformação dos vértices para coordenadas globais do Blender |
+| 6     | Triangulação das faces para exportação                         |
+| 7     | Exportação das coordenadas UV e normais                        |
+| 8     | Exportação dos materiais MTL                                   |
+| 9     | Cópia e eventual conversão das texturas                        |
+| 10    | Exportação da superfície de navegação                          |
+| 11    | Geração do `scenery3d.ini`                                     |
+| 12    | Geração do `export_manifest.json`                              |
+
+Não é necessário selecionar objetos, aplicar modificadores ou entrar em `Edit Mode`.
+
+## **4. Parâmetros de configuração**
+
+### **4.1. Objetos e localização dos ficheiros**
+
+```
+TERRAIN_NAME = 'almendres_dtm_buffer'TRANSITION_NAME = 'almendres_transition'GROUND_NAME = 'almendres_dtm'BAKED_COLLECTION = 'Cromeleque_Baked'EXPECTED_BAKED_OBJECTS = 17OUTPUT_DIR = '//stellarium/Almendres'SCENE_NAME = 'Cromeleque dos Almendres'AUTHOR = 'Rui Loureiro'TERRAIN_UV = 'rastUVmap'
+```
+
+Se utilizaste a coleção `Cromeleque_Baked_Final` para o baking definitivo, basta alterar:
+
+```
+BAKED_COLLECTION = 'Cromeleque_Baked_Final'
+```
+
+### **4.2. Georreferenciação**
+
+```
+CRS_OVERRIDE = NoneORIGIN_E = NoneORIGIN_N = NoneORIGIN_H = 0.0LATITUDE = NoneLONGITUDE = NoneGRID_MERIDIAN = -8.13310833333333CONVERGENCE_DEG = None
+```
+
+O script procura automaticamente a informação geográfica armazenada pelo BlenderGIS nas propriedades da cena.
+
+| Propriedade BlenderGIS | Parâmetro Stellarium                |
+| ---------------------- | ----------------------------------- |
+| `SRID`                 | `grid_name` (após validação do CRS) |
+| `crs x`                | `orig_E`                            |
+| `crs y`                | `orig_N`                            |
+| `latitude`             | `latitude`                          |
+| `longitude`            | `longitude`                         |
+| `scale`                | Validação da escala                 |
+
+Os nomes destas propriedades foram confirmados no código-fonte do BlenderGIS.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+
+GitHub+1
+
+
+
+Não introduzi valores estimados para a latitude, longitude ou origem cartográfica do cromeleque. Esses valores serão obtidos diretamente do teu projeto Blender.
+
+Podes consultar antecipadamente a informação disponível através da Python Console:
+
+```
+for key in (    "SRID",    "crs x",    "crs y",    "latitude",    "longitude",    "scale"):    print(key, bpy.context.scene.get(key))
+```
+
+Caso alguma propriedade não esteja disponível, o script interrompe a execução e indica o parâmetro que necessita de ser preenchido manualmente.
+
+### **4.3. Altitude**
+
+```
+ORIGIN_H = 0.0
+```
+
+Este valor parte do princípio de que os vértices do MDT já contêm as altitudes reais.
+
+Por exemplo, um vértice com a seguinte posição no Blender:
+
+```
+X = -2.4580
+Y =  4.1106
+Z = 421.9301
+```
+
+Manterá a altitude de 421.9301 m relativamente ao referencial vertical dos dados originais.
+
+A relação entre as coordenadas locais e geográficas será:
+
+\\[ E=orig_E+X \\]
+
+\\[ N=orig_N+Y \\]
+
+\\[ H=orig_H+Z \\]
+
+Não será efetuada uma segunda translação vertical durante a exportação.
+
+### **4.4. Posição inicial do observador**
+
+```
+START_XY = NoneSTART_EYE = 1.65START_AZ_ALT_FOV = (0, 0, 90)
+```
+
+| Parâmetro          | Valor inicial                           |
+| ------------------ | --------------------------------------- |
+| Posição horizontal | Centro da bounding box da fotogrametria |
+| Altura dos olhos   | 1.65 m                                  |
+| Azimute            | 0° — Norte                              |
+| Altura angular     | 0°                                      |
+| Campo de visão     | 90°                                     |
+
+Também podes definir uma posição específica através das coordenadas globais do Blender:
+
+```
+START_XY = (10.0, -5.0)
+```
+
+O script converte automaticamente essa posição para as coordenadas cartográficas EPSG:3763.
+
+### **4.5. Parâmetros de visualização**
+
+```
+CAM_NEAR = 0.1CAM_FAR = 1000.0SHADOW_DISTANCE = 100.0
+```
+
+São valores iniciais adequados à dimensão do terreno de detalhe que estamos a utilizar.
+
+## **5. Exportação das texturas**
+
+O script identifica as imagens ligadas à entrada `Base Color` dos materiais e gera referências relativas no ficheiro MTL.
+
+A ortofotografia será exportada uma única vez, apesar de ser utilizada por dois objetos diferentes.
+
+Reutilização da ortofotografia e exportação das texturas fotogramétricas consolidadas.
+
+As imagens PNG e JPEG são copiadas sem recompressão. Outros formatos, como TIFF, são convertidos para PNG.
+
+Considerando a estrutura atual, são esperadas 18 imagens distintas:
+
+- 1 ortofotografia;
+- 17 texturas fotogramétricas resultantes do baking.
+
+### **5.1. Materiais MTL**
+
+Os materiais são simplificados para evitar efeitos especulares indesejados durante a simulação astronómica.
+
+Exemplo de um material gerado:
+
+```
+newmtl mat_001
+Ka 1 1 1
+Kd 1 1 1
+Ks 0 0 0
+Ns 8
+illum 1
+map_Kd textures/tex_001.png
+```
+
+O script não acrescenta iluminação emissiva às superfícies. A iluminação será calculada pelo Stellarium.
+
+## **6. Estrutura dos ficheiros exportados**
+
+Na pasta onde tens o projeto Blender, será criada a seguinte estrutura:
+
+```
+Almendres/
+├── Almendres.blend
+├── baked_textures/
+└── stellarium/
+    └── Almendres/
+        ├── scenery3d.ini
+        ├── almendres.obj
+        ├── almendres.mtl
+        ├── almendres_ground.obj
+        ├── export_manifest.json
+        └── textures/
+            ├── tex_001.png
+            ├── tex_002.png
+            ├── tex_003.png
+            ├── ...
+            └── tex_018.png
+```
+
+O formato das extensões das imagens dependerá dos ficheiros originais.
+
+| Ficheiro               | Finalidade                         |
+| ---------------------- | ---------------------------------- |
+| `scenery3d.ini`        | Configuração do cenário            |
+| `almendres.obj`        | Geometria visível completa         |
+| `almendres.mtl`        | Materiais e referências às imagens |
+| `almendres_ground.obj` | Superfície de navegação            |
+| `export_manifest.json` | Registo técnico da exportação      |
+| `textures/`            | Imagens utilizadas pelo cenário    |
+
+Toda a pasta poderá ser transferida para outro computador sem necessidade de alterar os caminhos das texturas.
+
+## **7. Configuração do Stellarium gerada automaticamente**
+
+O ficheiro `scenery3d.ini` terá uma estrutura semelhante à seguinte. Os valores geográficos indicados entre parênteses serão preenchidos automaticamente pelo script.
+
+```
+[model]
+name=Cromeleque dos Almendres
+landscape=Zero Horizon
+scenery=almendres.obj
+ground=almendres_ground.obj
+obj_order=XYZ
+camNearZ=0.1
+camFarZ=1000.0
+shadowDistance=100.0
+author=Rui Loureiro
+description=Modelo integrado do Cromeleque dos Almendres.
+
+[general]
+scenery_generate_normals=false
+ground_generate_normals=true
+
+[location]
+name=Cromeleque dos Almendres
+country=Portugal
+planetName=Earth
+landscapeKey=Zero Horizon
+latitude=<BlenderGIS latitude>
+longitude=<BlenderGIS longitude>
+altitude=from_model
+timezone=Europe/Lisbon
+
+[coord]
+grid_name=ETRS89 / Portugal TM06 (EPSG:3763)
+orig_E=<BlenderGIS crs x>
+orig_N=<BlenderGIS crs y>
+orig_H=0.0
+convergence_angle=from_grid
+grid_meridian=-8.133108333333
+zero_ground_height=<minimum terrain Z>
+start_E=<observer easting>
+start_N=<observer northing>
+start_Eye=1.65
+start_az_alt_fov=0,0,90
+```
+
+Utilizei `Zero Horizon` como paisagem inicial, para evitar que uma paisagem panorâmica interfira com a visualização do modelo tridimensional.
+
+## **8. Execução no Blender**
+
+1. Guarda o projeto Blender.
+2. Confirma que o `almendres_dtm_buffer` está visível e que o modificador de recorte está ativo.
+3. Abre o workspace `Scripting`.
+4. Abre o ficheiro `export_stellarium_scenery.py`.
+5. Confirma os parâmetros de configuração.
+6. Executa através de `Run Script` ou `Alt + P`.
+
+Não é necessário tornar visível a coleção `Cromeleque_Baked`, porque o script lê diretamente a geometria das respetivas malhas.
+
+No final da execução, deverás obter um output com a seguinte estrutura:
+
+```
+--- Georeferencing ---
+
+almendres_dtm_buffer: ... vertices; ... triangles
+almendres_transition: ... vertices; ... triangles
+01_Object_10_Baked: ... vertices; ... triangles
+02_Object_11_Baked: ... vertices; ... triangles
+...
+almendres_dtm: ... vertices; ... triangles
+
+--- Export completed ---
+Objects: 19
+Triangles: ...
+Textures: 18
+Grid convergence (degrees clockwise): ...
+Start XY: ...
+Output: ...
+```
+
+Os números de triângulos e vértices serão calculados durante a exportação.
+
+O script não sobrescreve uma pasta de exportação existente. Se quiseres repetir o procedimento, podes utilizar:
+
+```
+OUTPUT_DIR = '//stellarium/Almendres_v2'
+```
+
+## **9. Instalação do cenário no Stellarium**
+
+No macOS, a localização habitual dos dados de utilizador do Stellarium é:
+
+```
+~/Library/Application Support/Stellarium/
+```
+
+Copia toda a pasta `Almendres` para:
+
+```
+~/Library/Application Support/Stellarium/scenery3d/Almendres/
+```
+
+Podes fazê-lo através do Terminal:
+
+```
+mkdir -p "$HOME/Library/Application Support/Stellarium/scenery3d"
+```
+
+```
+cp -R "/caminho/do/projeto/stellarium/Almendres" \
+    "$HOME/Library/Application Support/Stellarium/scenery3d/"
+```
+
+No Stellarium:
+
+1. Abre a janela de configuração com `F2`.
+2. Seleciona o separador `Plugins`.
+3. Seleciona `Scenery3D`.
+4. Ativa `Load at startup`.
+5. Reinicia o Stellarium, caso necessário.
+6. Abre a configuração do Scenery3D e seleciona `Cromeleque dos Almendres`.
+
+## **10. Validação científica do cenário**
+
+Depois de carregar o cenário, será necessário efetuar uma validação que vai além da aparência visual.
+
+**Checklist de validação**
+
+0 de 10
+
+Carregamento de toda a geometria
+
+Carregamento de todas as texturas
+
+Preservação da escala métrica
+
+Preservação das altitudes
+
+Correspondência das coordenadas EPSG:3763
+
+Orientação relativamente ao norte geográfico
+
+Altura correta do observador
+
+Continuidade do terreno durante a navegação
+
+Validação dos azimutes dos alinhamentos
+
+Validação da iluminação e das sombras
+
+&#x20;Copiar checklist em Markdown
+
+## **11. Limitações desta primeira implementação**
+
+| Aspeto                 | Consideração                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------- |
+| Horizonte distante     | O terreno de detalhe não representa todo o horizonte real                          |
+| Navegação              | Utiliza o MDT original, não o solo fotogramétrico                                  |
+| Colisões laterais      | O observador poderá atravessar os menires                                          |
+| Iluminação original    | As sombras incorporadas nas fotografias permanecem nas texturas                    |
+| Convergência meridiana | Utiliza inicialmente a aproximação esférica do Stellarium                          |
+| Altitude               | Pressupõe que o MDT mantém o referencial vertical original                         |
+| Licenciamento          | É necessário confirmar as licenças das imagens e do modelo antes da redistribuição |
+
+Para o TFM, será particularmente importante acrescentar posteriormente o terreno de grande extensão, de forma a representar corretamente o horizonte utilizado nas observações astronómicas.
+
+O script passou na validação de sintaxe Python e foi desenvolvido com base na documentação e no código-fonte do Stellarium e do BlenderGIS. Ainda não foi executado no Blender nem testado no Stellarium.
+
+**O próximo ensaio deverá ser o carregamento deste cenário no Stellarium, seguido da validação das coordenadas geográficas e da orientação relativamente ao norte verdadeiro.**
