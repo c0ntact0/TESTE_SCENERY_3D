@@ -1,4 +1,4 @@
-# introdução
+# Introdução
 
 O Stellarium Scenery 3D está documentado no [Satllarium User Guide (SUG)](https://stellarium.org/files/guide.pdf) no **Chapter 15. Scenery3d - 3D Landscapes**.
 
