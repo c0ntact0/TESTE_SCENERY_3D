@@ -1,5 +1,12 @@
+# introdução
+
+O Stellarium Scenery 3D está documentado no [Satllarium User Guide (SUG)](https://stellarium.org/files/guide.pdf) no **Chapter 15. Scenery3d - 3D Landscapes**.
+
 Vou usar o caso do Cromeleque dos Almendres para exemplificar. Vou usar o DTM que já tinha importado dos testes [arcAstroVR](https://github.com/c0ntact0/TESTE_ARC_ASTRO_VR) bem como a ortofoto da DGT.  
 Neste documento vou usar o termo **DTM** (Digital Terrain Model) mas também posso usar o termo em português **MDT** (Modelo Digital do Terreno).
+
+O modelo do cromeleque é por vezes referido como **fotogrametria**.
+
 # Criar terreno de detalhe e textura
 
 Este terreno deve ter o detalhe (definição) suficiente para que seja possível alinhar o modelo 3D com o terreno.
@@ -1049,31 +1056,20 @@ O cenário será constituído por dois ficheiros OBJ independentes.
 </tr>
 </tbody>
 </table>
-**almendres.obj**
 
-Cenário completo, com materiais e texturas
-
-**almendres_ground.obj**
-
-Superfície auxiliar para calcular a altura do observador
-
-A separação é importante porque, se não existir uma superfície de navegação independente, o Scenery3D utiliza a superfície mais elevada do cenário para determinar a posição vertical do observador. Isso poderá fazer com que o observador suba para cima dos menires ao atravessá-los.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub+1
-
-
+A separação é importante porque, se não existir uma superfície de navegação independente, o Scenery3D utiliza a superfície mais elevada do cenário para determinar a posição vertical do observador. Isso poderá fazer com que o observador suba para cima dos menires ao atravessá-los.
 
 Nesta primeira implementação, utilizaremos o MDT original, sem recorte, como superfície de navegação. Posteriormente, poderemos melhorar essa superfície caso existam diferenças significativas relativamente ao solo fotogramétrico.
 
-## **2. Referencial geográfico**
+#### Referencial geográfico
 
-Este é o ponto mais importante da exportação para o teu TFM, porque o objetivo não é apenas visualizar o cromeleque, mas também estudar os seus alinhamentos astronómicos.
+Este é o ponto mais importante da exportação, porque o objetivo não é apenas visualizar o cromeleque, mas também estudar os seus alinhamentos astronómicos.
 
 O terreno que preparámos utiliza o sistema ETRS89 / Portugal TM06 (EPSG:3763).
 
 Vamos preservar a seguinte correspondência:
+
+<img src="images/exportar03.svg" width="50%">
 
 | Parâmetro    | Configuração       |
 | ------------ | ------------------ |
@@ -1088,7 +1084,7 @@ Vamos preservar a seguinte correspondência:
 
 Não será necessário rodar manualmente nenhum dos objetos.
 
-### **2.1. Correção da convergência meridiana**
+#### Correção da convergência meridiana
 
 O norte cartográfico do sistema EPSG:3763 não coincide exatamente com o norte geográfico.
 
@@ -1096,38 +1092,28 @@ Para uma aplicação de arqueoastronomia, esta diferença deve ser considerada.
 
 O meridiano central da projeção Portugal TM06 é:
 
-\\[ \lambda_0=-8.133108333333^\circ \\]
-
-[image](https://www.google.com/s2/favicons?domain=https://epsg.io\&sz=32)
-
-EPSG:3763+1
+$$\lambda_0=-8.133108333333^\circ$$
 
 O Stellarium permite aplicar a correção automaticamente através dos parâmetros:
 
-```
+```ini
 convergence_angle=from_grid
 grid_meridian=-8.133108333333
 ```
 
-Esta configuração permite manter o modelo no seu referencial cartográfico original e aplicar a correção de orientação no próprio Scenery3D. A opção `from_grid` utiliza uma aproximação esférica, conforme documentado pelo Stellarium.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
-
-GitHub
-
-
+Esta configuração permite manter o modelo no seu referencial cartográfico original e aplicar a correção de orientação no próprio Scenery3D. A opção `from_grid` utiliza uma aproximação esférica, conforme [documentado pelo Stellarium](https://stellarium.org/files/guide.pdf) (página 218).
 
 Não utilizaremos `convergence_angle=from_utm`, uma vez que Portugal TM06 não é uma projeção UTM.
 
-## **3. Script completo —&#x20;**`export_stellarium_scenery.py`
+#### Script para exportação export_stellarium_scenery.py`
 
 Descarregar export_stellarium_scenery.py⁠
 
-O script foi desenvolvido tendo em consideração os ficheiros efetivamente utilizados nas etapas anteriores, nomeadamente `create_terrain_transition.py`, `blend_terrain_textures.py` e `bake_terrain_textures_fixed.py`.
+O script [08-export_stellarium_scenery.py](scripts/08-export_stellarium_scenery.py) foi desenvolvido tendo em consideração os ficheiros efetivamente utilizados nas etapas anteriores, nomeadamente `05-create_terrain_transition.py`, `06-blend_terrain_textures.py` e `07-bake_terrain_textures_fixed.py`.
 
 A exportação é efetuada diretamente para o formato Wavefront OBJ, permitindo controlar explicitamente as coordenadas, os índices dos vértices, as normais, os materiais e as referências às texturas.
 
-### **3.1. Operações realizadas**
+##### Operações realizadas
 
 | Etapa | Operação                                                       |
 | ----- | -------------------------------------------------------------- |
@@ -1146,24 +1132,46 @@ A exportação é efetuada diretamente para o formato Wavefront OBJ, permitindo 
 
 Não é necessário selecionar objetos, aplicar modificadores ou entrar em `Edit Mode`.
 
-## **4. Parâmetros de configuração**
+#### Parâmetros de configuração
 
-### **4.1. Objetos e localização dos ficheiros**
+##### Objetos e localização dos ficheiros
 
+```python
+TERRAIN_NAME = 'almendres_dtm_buffer'
+TRANSITION_NAME = 'almendres_transition'
+GROUND_NAME = 'almendres_dtm'
+
+BAKED_COLLECTION = 'Cromeleque_Baked'
+EXPECTED_BAKED_OBJECTS = 17
+
+OUTPUT_DIR = '//stellarium/Almendres'
+
+SCENE_NAME = 'Cromeleque dos Almendres'
+AUTHOR = 'Rui Loureiro'
+
+TERRAIN_UV = 'rastUVmap'
 ```
-TERRAIN_NAME = 'almendres_dtm_buffer'TRANSITION_NAME = 'almendres_transition'GROUND_NAME = 'almendres_dtm'BAKED_COLLECTION = 'Cromeleque_Baked'EXPECTED_BAKED_OBJECTS = 17OUTPUT_DIR = '//stellarium/Almendres'SCENE_NAME = 'Cromeleque dos Almendres'AUTHOR = 'Rui Loureiro'TERRAIN_UV = 'rastUVmap'
-```
 
-Se utilizaste a coleção `Cromeleque_Baked_Final` para o baking definitivo, basta alterar:
+Se foi utilizada a coleção `Cromeleque_Baked_Final` para o baking definitivo, basta alterar:
 
-```
+```python
 BAKED_COLLECTION = 'Cromeleque_Baked_Final'
 ```
 
-### **4.2. Georreferenciação**
+##### Georreferenciação
 
-```
-CRS_OVERRIDE = NoneORIGIN_E = NoneORIGIN_N = NoneORIGIN_H = 0.0LATITUDE = NoneLONGITUDE = NoneGRID_MERIDIAN = -8.13310833333333CONVERGENCE_DEG = None
+```python
+CRS_OVERRIDE = None
+
+ORIGIN_E = None
+ORIGIN_N = None
+ORIGIN_H = 0.0
+
+LATITUDE = None
+LONGITUDE = None
+
+GRID_MERIDIAN = -8.13310833333333
+CONVERGENCE_DEG = None
 ```
 
 O script procura automaticamente a informação geográfica armazenada pelo BlenderGIS nas propriedades da cena.
@@ -1177,27 +1185,38 @@ O script procura automaticamente a informação geográfica armazenada pelo Blen
 | `longitude`            | `longitude`                         |
 | `scale`                | Validação da escala                 |
 
-Os nomes destas propriedades foram confirmados no código-fonte do BlenderGIS.&#x20;
+Os nomes destas propriedades foram confirmados no [código-fonte do BlenderGIS](https://raw.githubusercontent.com/domlysz/BlenderGIS/master/geoscene.py).
 
-[image](https://www.google.com/s2/favicons?domain=https://raw.githubusercontent.com\&sz=32)
+Não foram introduzidos valores estimados para a latitude, longitude ou origem cartográfica do cromeleque. Esses valores serão obtidos diretamente no projeto Blender.
 
-GitHub+1
+A informação disponível pode ser consultada através da Python Console:
 
-
-
-Não introduzi valores estimados para a latitude, longitude ou origem cartográfica do cromeleque. Esses valores serão obtidos diretamente do teu projeto Blender.
-
-Podes consultar antecipadamente a informação disponível através da Python Console:
-
+```python
+for key in (
+    "SRID",
+    "crs x",
+    "crs y",
+    "latitude",
+    "longitude",
+    "scale"
+):
+    print(key, bpy.context.scene.get(key))
 ```
-for key in (    "SRID",    "crs x",    "crs y",    "latitude",    "longitude",    "scale"):    print(key, bpy.context.scene.get(key))
-```
 
+Exemplo de output:
+```shell
+SRID EPSG:3763
+crs x 6272.0
+crs y -123315.0
+latitude 38.557466828288696
+longitude -8.06115154079611
+scale None
+```
 Caso alguma propriedade não esteja disponível, o script interrompe a execução e indica o parâmetro que necessita de ser preenchido manualmente.
 
-### **4.3. Altitude**
+##### Altitude
 
-```
+```python
 ORIGIN_H = 0.0
 ```
 
@@ -1215,18 +1234,19 @@ Manterá a altitude de 421.9301 m relativamente ao referencial vertical dos dado
 
 A relação entre as coordenadas locais e geográficas será:
 
-\\[ E=orig_E+X \\]
-
-\\[ N=orig_N+Y \\]
-
-\\[ H=orig_H+Z \\]
+$$ E=orig_E+X $$
+$$ N=orig_N+Y $$
+$$ H=orig_H+Z $$
 
 Não será efetuada uma segunda translação vertical durante a exportação.
 
-### **4.4. Posição inicial do observador**
+##### Posição inicial do observador
 
-```
-START_XY = NoneSTART_EYE = 1.65START_AZ_ALT_FOV = (0, 0, 90)
+```python
+START_XY = None
+START_EYE = 1.65
+
+START_AZ_ALT_FOV = (0, 0, 90)
 ```
 
 | Parâmetro          | Valor inicial                           |
@@ -1237,29 +1257,34 @@ START_XY = NoneSTART_EYE = 1.65START_AZ_ALT_FOV = (0, 0, 90)
 | Altura angular     | 0°                                      |
 | Campo de visão     | 90°                                     |
 
-Também podes definir uma posição específica através das coordenadas globais do Blender:
+Também pode ser definida uma posição específica através das coordenadas globais do Blender:
 
-```
+```python
 START_XY = (10.0, -5.0)
 ```
 
 O script converte automaticamente essa posição para as coordenadas cartográficas EPSG:3763.
 
-### **4.5. Parâmetros de visualização**
+##### Parâmetros de visualização
 
-```
-CAM_NEAR = 0.1CAM_FAR = 1000.0SHADOW_DISTANCE = 100.0
+```python
+CAM_NEAR = 0.1
+CAM_FAR = 1000.0
+
+SHADOW_DISTANCE = 100.0
 ```
 
 São valores iniciais adequados à dimensão do terreno de detalhe que estamos a utilizar.
 
-## **5. Exportação das texturas**
+#### Exportação das texturas
 
 O script identifica as imagens ligadas à entrada `Base Color` dos materiais e gera referências relativas no ficheiro MTL.
 
 A ortofotografia será exportada uma única vez, apesar de ser utilizada por dois objetos diferentes.
 
-Reutilização da ortofotografia e exportação das texturas fotogramétricas consolidadas.
+<img src="images/exportar04.svg" width="60%">
+
+*Reutilização da ortofotografia e exportação das texturas fotogramétricas consolidadas.*
 
 As imagens PNG e JPEG são copiadas sem recompressão. Outros formatos, como TIFF, são convertidos para PNG.
 
@@ -1268,7 +1293,7 @@ Considerando a estrutura atual, são esperadas 18 imagens distintas:
 - 1 ortofotografia;
 - 17 texturas fotogramétricas resultantes do baking.
 
-### **5.1. Materiais MTL**
+##### Materiais MTL
 
 Os materiais são simplificados para evitar efeitos especulares indesejados durante a simulação astronómica.
 
@@ -1286,7 +1311,7 @@ map_Kd textures/tex_001.png
 
 O script não acrescenta iluminação emissiva às superfícies. A iluminação será calculada pelo Stellarium.
 
-## **6. Estrutura dos ficheiros exportados**
+#### Estrutura dos ficheiros exportados
 
 Na pasta onde tens o projeto Blender, será criada a seguinte estrutura:
 
@@ -1322,11 +1347,11 @@ O formato das extensões das imagens dependerá dos ficheiros originais.
 
 Toda a pasta poderá ser transferida para outro computador sem necessidade de alterar os caminhos das texturas.
 
-## **7. Configuração do Stellarium gerada automaticamente**
+#### Configuração do Stellarium gerada automaticamente
 
-O ficheiro `scenery3d.ini` terá uma estrutura semelhante à seguinte. Os valores geográficos indicados entre parênteses serão preenchidos automaticamente pelo script.
+O ficheiro `scenery3d.ini` terá uma estrutura semelhante à seguinte. Os valores geográficos indicados entre parênteses (<>) serão preenchidos automaticamente pelo script.
 
-```
+```ini
 [model]
 name=Cromeleque dos Almendres
 landscape=Zero Horizon
@@ -1367,20 +1392,22 @@ start_Eye=1.65
 start_az_alt_fov=0,0,90
 ```
 
-Utilizei `Zero Horizon` como paisagem inicial, para evitar que uma paisagem panorâmica interfira com a visualização do modelo tridimensional.
+Foi utilizado `Zero Horizon` como paisagem inicial, para evitar que uma paisagem panorâmica interfira com a visualização do modelo tridimensional.
 
-## **8. Execução no Blender**
+#### Execução do script
 
-1. Guarda o projeto Blender.
-2. Confirma que o `almendres_dtm_buffer` está visível e que o modificador de recorte está ativo.
-3. Abre o workspace `Scripting`.
-4. Abre o ficheiro `export_stellarium_scenery.py`.
-5. Confirma os parâmetros de configuração.
-6. Executa através de `Run Script` ou `Alt + P`.
+Para executar o script com output:
 
-Não é necessário tornar visível a coleção `Cromeleque_Baked`, porque o script lê diretamente a geometria das respetivas malhas.
+1. No `Script Editor`dar um nome ao script, `08-export_stellarium_scenery.py`
+1. Na consola Python do Blender executar
+    ```
+    exec(bpy.data.texts["08-export_stellarium_scenery.py"].as_string())
+    ```
 
-No final da execução, deverás obter um output com a seguinte estrutura:
+
+Não é necessário tornar visível a coleção `Cromeleque_Baked` (ou `Cromeleque_Baked_Final`), porque o script lê diretamente a geometria das respetivas malhas.
+
+No final da execução, dever-se-á obter um output com a seguinte estrutura:
 
 ```
 --- Georeferencing ---
@@ -1403,13 +1430,15 @@ Output: ...
 
 Os números de triângulos e vértices serão calculados durante a exportação.
 
-O script não sobrescreve uma pasta de exportação existente. Se quiseres repetir o procedimento, podes utilizar:
+O script não sobrescreve uma pasta de exportação existente. Para repetir o procedimento, devemos utilizar:
 
-```
+```python
 OUTPUT_DIR = '//stellarium/Almendres_v2'
 ```
 
-## **9. Instalação do cenário no Stellarium**
+Ou apagar a pasta anterior.
+
+## Instalação do cenário no Stellarium
 
 No macOS, a localização habitual dos dados de utilizador do Stellarium é:
 
