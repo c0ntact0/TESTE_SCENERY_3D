@@ -1203,7 +1203,7 @@ for key in (
     print(key, bpy.context.scene.get(key))
 ```
 
-Exemplo de output:
+Output para este cenário:
 ```shell
 SRID EPSG:3763
 crs x 6272.0
@@ -1490,12 +1490,3 @@ Ver [aqui](validacao_stellarium.md) os resultados já obtidos.
 | Altitude               | Pressupõe que o MDT mantém o referencial vertical original                         |
 | Licenciamento          | É necessário confirmar as licenças das imagens e do modelo antes da redistribuição |
 
-
-```
-SRID EPSG:3763
-crs x 6272.0
-crs y -123315.0
-latitude 38.557466828288696
-longitude -8.06115154079611
-scale None
-```
