@@ -1478,7 +1478,7 @@ No Stellarium:
 
 Ver [aqui](validacao_stellarium.md) os resultados já obtidos.
 
-## *Limitações desta primeira implementação**
+## Limitações desta primeira implementação
 
 | Aspeto                 | Consideração                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------- |
