@@ -1446,13 +1446,15 @@ No macOS, a localização habitual dos dados de utilizador do Stellarium é:
 ~/Library/Application Support/Stellarium/
 ```
 
-Copia toda a pasta `Almendres` para:
+Para Windows ou Linux consultar o [Stellarium User guide](https://stellarium.org/files/guide.pdf) secção **5.1 Directories**.
+
+Copiar toda a pasta `Almendres` para:
 
 ```
 ~/Library/Application Support/Stellarium/scenery3d/Almendres/
 ```
 
-Podes fazê-lo através do Terminal:
+Pode ser feito através do Terminal:
 
 ```
 mkdir -p "$HOME/Library/Application Support/Stellarium/scenery3d"
@@ -1465,44 +1467,18 @@ cp -R "/caminho/do/projeto/stellarium/Almendres" \
 
 No Stellarium:
 
-1. Abre a janela de configuração com `F2`.
-2. Seleciona o separador `Plugins`.
-3. Seleciona `Scenery3D`.
-4. Ativa `Load at startup`.
-5. Reinicia o Stellarium, caso necessário.
-6. Abre a configuração do Scenery3D e seleciona `Cromeleque dos Almendres`.
+1. Abrir a janela de configuração com `F2`.
+2. Selecionar o separador `Plugins`.
+3. Selecionar `Scenery3D`.
+4. Ativar `Load at startup`.
+5. Reiniciar o Stellarium, caso necessário.
+6. Abrir a configuração do Scenery3D e selecionar `Cromeleque dos Almendres`.
 
-## **10. Validação científica do cenário**
+## Validação científica do cenário (em progresso)
 
-Depois de carregar o cenário, será necessário efetuar uma validação que vai além da aparência visual.
+Ver [aqui](validacao_stellarium.md) os resultados já obtidos.
 
-**Checklist de validação**
-
-0 de 10
-
-Carregamento de toda a geometria
-
-Carregamento de todas as texturas
-
-Preservação da escala métrica
-
-Preservação das altitudes
-
-Correspondência das coordenadas EPSG:3763
-
-Orientação relativamente ao norte geográfico
-
-Altura correta do observador
-
-Continuidade do terreno durante a navegação
-
-Validação dos azimutes dos alinhamentos
-
-Validação da iluminação e das sombras
-
-&#x20;Copiar checklist em Markdown
-
-## **11. Limitações desta primeira implementação**
+## *Limitações desta primeira implementação**
 
 | Aspeto                 | Consideração                                                                       |
 | ---------------------- | ---------------------------------------------------------------------------------- |
@@ -1514,8 +1490,12 @@ Validação da iluminação e das sombras
 | Altitude               | Pressupõe que o MDT mantém o referencial vertical original                         |
 | Licenciamento          | É necessário confirmar as licenças das imagens e do modelo antes da redistribuição |
 
-Para o TFM, será particularmente importante acrescentar posteriormente o terreno de grande extensão, de forma a representar corretamente o horizonte utilizado nas observações astronómicas.
 
-O script passou na validação de sintaxe Python e foi desenvolvido com base na documentação e no código-fonte do Stellarium e do BlenderGIS. Ainda não foi executado no Blender nem testado no Stellarium.
-
-**O próximo ensaio deverá ser o carregamento deste cenário no Stellarium, seguido da validação das coordenadas geográficas e da orientação relativamente ao norte verdadeiro.**
+```
+SRID EPSG:3763
+crs x 6272.0
+crs y -123315.0
+latitude 38.557466828288696
+longitude -8.06115154079611
+scale None
+```
